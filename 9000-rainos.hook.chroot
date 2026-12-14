@@ -1,0 +1,40 @@
+#!/bin/sh
+set -e
+
+# --- Tên hệ điều hành ---
+rm -f /etc/os-release
+cat > /usr/lib/os-release <<'EOF'
+PRETTY_NAME="Rain OS 1.0"
+NAME="Rain OS"
+VERSION_ID="1.0"
+VERSION="1.0"
+ID=rainos
+ID_LIKE=debian
+HOME_URL="https://github.com/"
+EOF
+ln -s /usr/lib/os-release /etc/os-release
+
+printf 'Rain OS 1.0 \\n \\l\n\n' > /etc/issue
+printf 'Rain OS 1.0\n' > /etc/issue.net
+printf 'Chao mung den Rain OS\n' > /etc/motd
+
+# --- Logo Rain OS trong terminal (kiểu Ubuntu / Linux Mint) ---
+cat >> /etc/skel/.bashrc <<'EOF'
+
+# Rain OS banner
+if command -v fastfetch >/dev/null 2>&1; then
+  fastfetch --logo /usr/share/rainos/logo.txt --logo-type file --logo-color-1 blue
+fi
+EOF
+
+# --- Ảnh nền Rain OS: chạy 1 lần khi đăng nhập ---
+mkdir -p /etc/skel/.config/autostart
+cat > /etc/skel/.config/autostart/rainos-wallpaper.desktop <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=Rain OS Wallpaper
+Exec=/usr/local/bin/rainos-wallpaper
+X-GNOME-Autostart-enabled=true
+EOF
+
+chmod +x /usr/local/bin/rainos-wallpaper
