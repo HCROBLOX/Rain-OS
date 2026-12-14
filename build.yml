@@ -1,0 +1,42 @@
+name: Build Rain OS
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: debian:trixie
+      options: --privileged
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install live-build
+        run: |
+          apt-get update
+          apt-get install -y live-build git ca-certificates
+
+      - name: Configure
+        run: |
+          chmod +x config/hooks/normal/*.hook.chroot
+          lb config \
+            --distribution trixie \
+            --architectures amd64 \
+            --archive-areas "main contrib non-free-firmware" \
+            --debian-installer none \
+            --iso-application "Rain OS" \
+            --iso-volume "RAIN_OS" \
+            --iso-publisher "Rain OS" \
+            --bootappend-live "boot=live components quiet splash hostname=rainos username=rain"
+
+      - name: Build ISO
+        run: lb build
+
+      - name: Rename ISO
+        run: mv live-image-*.iso RainOS-1.0-amd64.iso
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rainos-iso
+          path: RainOS-1.0-amd64.iso
