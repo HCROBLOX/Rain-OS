@@ -1,0 +1,22 @@
+#!/bin/bash
+# Bật hoặc tắt kho cập nhật riêng của Rain OS
+F=/etc/apt/sources.list.d/rainos.sources
+if [ ! -f "$F" ]; then
+  zenity --error --title="Rain OS" --text="Không tìm thấy $F"
+  exit 1
+fi
+
+if grep -q '^Enabled: no' "$F"; then
+  if zenity --question --title="Rain OS" \
+    --text="Bật kho cập nhật Rain OS?\nKho này do Rain cung cấp, chưa có chữ ký GPG. Chỉ bật nếu bạn tin tưởng." \
+    --ok-label="Bật" --cancel-label="Hủy"; then
+    xfce4-terminal --title="Rain OS Repo" -x bash -c \
+      "sudo sed -i 's/^Enabled: no/Enabled: yes/' $F && sudo apt update; echo; read -r -p 'Enter'"
+  fi
+else
+  if zenity --question --title="Rain OS" --text="Tắt kho cập nhật Rain OS?" \
+    --ok-label="Tắt" --cancel-label="Hủy"; then
+    xfce4-terminal --title="Rain OS Repo" -x bash -c \
+      "sudo sed -i 's/^Enabled: yes/Enabled: no/' $F && sudo apt update; echo; read -r -p 'Enter'"
+  fi
+fi

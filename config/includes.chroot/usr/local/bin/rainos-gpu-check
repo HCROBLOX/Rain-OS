@@ -1,0 +1,25 @@
+#!/bin/bash
+# Tự nhận card NVIDIA trên máy đã cài và gợi ý cài driver (một lần)
+grep -qw 'boot=live' /proc/cmdline 2>/dev/null && exit 0
+
+MARK="$HOME/.config/rainos-gpu-check-done"
+[ -f "$MARK" ] && exit 0
+mkdir -p "$HOME/.config"
+
+if ! lspci 2>/dev/null | grep -Ei 'vga|3d|display' | grep -qi nvidia; then
+  touch "$MARK"
+  exit 0
+fi
+
+if dpkg -s nvidia-driver >/dev/null 2>&1; then
+  touch "$MARK"
+  exit 0
+fi
+
+sleep 20
+if zenity --question --title="Rain OS" \
+  --text="Rain OS thấy máy bạn có card NVIDIA.\nCài driver chính hãng để chạy mượt hơn?" \
+  --ok-label="Cài ngay" --cancel-label="Để sau"; then
+  /usr/local/bin/rainos-drivers --yes
+fi
+touch "$MARK"

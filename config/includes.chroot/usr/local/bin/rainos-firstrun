@@ -1,0 +1,28 @@
+#!/bin/bash
+# Việc cần làm một lần khi đăng nhập
+MARK="$HOME/.config/rainos-firstrun-done"
+mkdir -p "$HOME/.config"
+
+# Phiên live: đặt biểu tượng "Cài đặt Rain OS" lên màn hình nền
+if grep -qw 'boot=live' /proc/cmdline 2>/dev/null; then
+  DESK="$(xdg-user-dir DESKTOP 2>/dev/null)"
+  [ -z "$DESK" ] && DESK="$HOME/Desktop"
+  mkdir -p "$DESK"
+  F="$DESK/rainos-install.desktop"
+  cp /usr/share/applications/rainos-install.desktop "$F" 2>/dev/null
+  chmod +x "$F" 2>/dev/null
+  gio set "$F" metadata::trusted true 2>/dev/null
+  gio set "$F" metadata::xfce-exe-checksum "$(sha256sum "$F" | awk '{print $1}')" 2>/dev/null
+fi
+
+[ -f "$MARK" ] && exit 0
+
+# Thêm kho ứng dụng Flathub cho người dùng nếu hệ thống chưa có
+if command -v flatpak >/dev/null 2>&1; then
+  if ! flatpak remotes 2>/dev/null | grep -qi flathub; then
+    flatpak remote-add --user --if-not-exists flathub \
+      https://dl.flathub.org/repo/flathub.flatpakrepo >/dev/null 2>&1 || exit 0
+  fi
+fi
+
+touch "$MARK"

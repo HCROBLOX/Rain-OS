@@ -1,17 +1,15 @@
 #!/bin/sh
-# Đặt ảnh nền Rain OS một lần ở lần đăng nhập đầu tiên.
+# Đặt ảnh nền Rain OS một lần ở lần đăng nhập đầu tiên (dự phòng cho cấu hình mặc định).
 MARK="$HOME/.config/rainos-wallpaper-done"
 IMG="/usr/share/backgrounds/rainos.png"
 [ -f "$MARK" ] && exit 0
 sleep 4
 
-# Đặt cho mọi màn hình/workspace đã có
 for p in $(xfconf-query -c xfce4-desktop -l 2>/dev/null | grep last-image); do
   xfconf-query -c xfce4-desktop -p "$p" -s "$IMG"
 done
 
-# Tạo sẵn cho các tên màn hình phổ biến (máy ảo, HDMI, laptop)
-for m in monitor0 monitorVirtual-1 monitorHDMI-1 monitoreDP-1 monitorVGA-1; do
+for m in monitor0 monitorVirtual-1 monitorHDMI-1 monitoreDP-1 monitorVGA-1 monitorLVDS-1 monitorDP-1; do
   xfconf-query -c xfce4-desktop -p "/backdrop/screen0/$m/workspace0/last-image" \
     -n -t string -s "$IMG" 2>/dev/null
   xfconf-query -c xfce4-desktop -p "/backdrop/screen0/$m/workspace0/image-style" \

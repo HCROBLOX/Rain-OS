@@ -1,0 +1,4 @@
+#!/bin/sh
+# Cập nhật toàn bộ hệ thống, xong thì tắt biểu tượng báo cập nhật
+exec xfce4-terminal --title="Rain OS Update" -x bash -c \
+  'sudo apt update && sudo apt full-upgrade; pkill -f "yad --notification" 2>/dev/null; echo; read -r -p "Enter"'

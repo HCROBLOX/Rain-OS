@@ -1,0 +1,19 @@
+#!/bin/bash
+# Chọn ảnh nền trong bộ ảnh nền mưa của Rain OS
+DIR=/usr/share/backgrounds/rainos
+
+CHOICE=$(zenity --list --title="Rain OS - Ảnh nền" \
+  --text="Chọn ảnh nền theo phong cách Rain" \
+  --column=File --column="Ảnh nền" --hide-column=1 --print-column=1 \
+  --width=380 --height=320 \
+  --ok-label="Đặt làm nền" --cancel-label="Đóng" \
+  "$DIR/rain-night.png"   "Mưa đêm (có logo)" \
+  "$DIR/rain-storm.png"   "Mưa bão" \
+  "$DIR/rain-mist.png"    "Mưa phùn (sáng)" \
+  "$DIR/rain-minimal.png" "Mưa tối giản" \
+  "/usr/share/backgrounds/rainos.png" "Rain OS gốc") || exit 0
+[ -z "$CHOICE" ] && exit 0
+
+for p in $(xfconf-query -c xfce4-desktop -l 2>/dev/null | grep last-image); do
+  xfconf-query -c xfce4-desktop -p "$p" -s "$CHOICE"
+done

@@ -1,0 +1,8 @@
+#!/bin/sh
+# Mở trình cài đặt Rain OS (Calamares). Chỉ dùng được khi đang chạy từ USB/ISO.
+if ! grep -qw 'boot=live' /proc/cmdline 2>/dev/null; then
+  zenity --info --title="Rain OS" \
+    --text="Rain OS đã được cài vào máy này rồi.\nRain OS is already installed on this computer." 2>/dev/null
+  exit 0
+fi
+exec sudo -E calamares
