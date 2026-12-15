@@ -6,37 +6,24 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    container:
-      image: debian:trixie
-      options: --privileged
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install live-build
+      - name: Free disk space
         run: |
-          apt-get update
-          apt-get install -y live-build git ca-certificates
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost /opt/hostedtoolcache/CodeQL
+          sudo docker image prune --all --force || true
+          df -h /
 
-      - name: Configure
+      - name: Build ISO in Debian 13 container
         run: |
-          chmod +x config/hooks/normal/*.hook.chroot
-          lb config \
-            --distribution trixie \
-            --architectures amd64 \
-            --archive-areas "main contrib non-free-firmware" \
-            --debian-installer none \
-            --iso-application "Rain OS" \
-            --iso-volume "RAIN_OS" \
-            --iso-publisher "Rain OS" \
-            --bootappend-live "boot=live components quiet splash hostname=rainos username=rain"
-
-      - name: Build ISO
-        run: lb build
-
-      - name: Rename ISO
-        run: mv live-image-*.iso RainOS-1.0-amd64.iso
+          docker run --rm --privileged -v "$PWD":/work -w /work debian:trixie bash build.sh
 
       - uses: actions/upload-artifact@v4
         with:
-          name: rainos-iso
-          path: RainOS-1.0-amd64.iso
+          name: rainos-4.2.7-iso
+          path: |
+            RainOS-4.2.7-amd64.iso
+            RainOS-4.2.7.sha256
+          compression-level: 0

@@ -1,0 +1,66 @@
+name: Publish Rain OS site and repo
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "site/**"
+      - "packaging/**"
+      - ".github/workflows/pages.yml"
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Generate logo and wallpapers
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-pil
+          python3 tools/make_assets.py .
+
+      - name: Build rainos-branding package
+        run: |
+          VER=4.2.7
+          PKG=pkg/rainos-branding
+          mkdir -p "$PKG/DEBIAN" "$PKG/usr/share"
+          cp -r config/includes.chroot/usr/share/rainos "$PKG/usr/share/"
+          mkdir -p "$PKG/usr/share/backgrounds"
+          cp -r config/includes.chroot/usr/share/backgrounds/rainos "$PKG/usr/share/backgrounds/"
+          cp config/includes.chroot/usr/share/backgrounds/rainos.png "$PKG/usr/share/backgrounds/"
+          sed "s/@VERSION@/$VER/" packaging/rainos-branding/control > "$PKG/DEBIAN/control"
+          dpkg-deb --build --root-owner-group "$PKG" "rainos-branding_${VER}_all.deb"
+
+      - name: Build flat APT repository
+        run: |
+          mkdir -p public/apt
+          cp rainos-branding_*_all.deb public/apt/
+          cp -r site/* public/
+          cd public/apt
+          dpkg-scanpackages --multiversion . > Packages
+          gzip -k -f Packages
+          apt-ftparchive release . > Release
+          ls -la
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+
+      - id: deployment
+        uses: actions/deploy-pages@v4
