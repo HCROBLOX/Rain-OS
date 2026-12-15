@@ -1,0 +1,27 @@
+Window.SetBackgroundTopColor(0.01, 0.02, 0.05);
+Window.SetBackgroundBottomColor(0.0, 0.05, 0.15);
+
+logo.image = Image("logo.png");
+ratio = Math.Min(1.0, Window.GetWidth() * 0.45 / logo.image.GetWidth());
+logo.scaled = logo.image.Scale(logo.image.GetWidth() * ratio, logo.image.GetHeight() * ratio);
+logo.sprite = Sprite(logo.scaled);
+logo.sprite.SetX(Window.GetX() + (Window.GetWidth() - logo.scaled.GetWidth()) / 2);
+logo.sprite.SetY(Window.GetY() + (Window.GetHeight() - logo.scaled.GetHeight()) / 2);
+
+fun display_password_callback(prompt, bullets) {
+    stars = "";
+    for (i = 0; i < bullets; i++)
+        stars = stars + "*";
+    pw.image = Image.Text(prompt + " " + stars, 1, 1, 1);
+    pw.sprite = Sprite(pw.image);
+    pw.sprite.SetX(Window.GetX() + (Window.GetWidth() - pw.image.GetWidth()) / 2);
+    pw.sprite.SetY(Window.GetY() + Window.GetHeight() * 0.8);
+}
+
+fun display_normal_callback() {
+    if (pw.sprite)
+        pw.sprite.SetOpacity(0);
+}
+
+Plymouth.SetDisplayPasswordFunction(display_password_callback);
+Plymouth.SetDisplayNormalFunction(display_normal_callback);

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Install Rain OS
+Name[vi]=Cài đặt Rain OS
+Comment=Install Rain OS on this computer
+Comment[vi]=Cài đặt Rain OS vào máy tính này
+Exec=/usr/local/bin/rainos-install
+Icon=/usr/share/rainos/icon-128.png
+Terminal=false
+Categories=System;

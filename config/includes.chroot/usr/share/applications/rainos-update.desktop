@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Rain OS Update
+Name[vi]=Cập nhật Rain OS
+Comment=Update the whole system
+Comment[vi]=Cập nhật toàn bộ hệ thống
+Exec=/usr/local/bin/rainos-update
+Icon=system-software-update
+Terminal=false
+Categories=System;Settings;

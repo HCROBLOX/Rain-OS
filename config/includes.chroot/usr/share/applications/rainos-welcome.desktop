@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Welcome to Rain OS
+Name[vi]=Chào mừng đến Rain OS
+Comment=Get started with Rain OS
+Comment[vi]=Bắt đầu với Rain OS
+Exec=/usr/local/bin/rainos-welcome --force
+Icon=/usr/share/rainos/icon-128.png
+Terminal=false
+Categories=System;
