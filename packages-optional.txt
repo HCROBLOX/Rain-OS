@@ -13,6 +13,7 @@ fonts-dejavu
 thunar-archive-plugin
 xarchiver
 policykit-1-gnome
+lxpolkit
 
 # Thông báo cập nhật, tự nhận driver
 yad

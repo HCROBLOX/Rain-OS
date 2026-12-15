@@ -27,10 +27,11 @@ while read -r pkg; do
   case "$pkg" in
     ''|'#'*) continue ;;
   esac
-  if apt-cache show "$pkg" >/dev/null 2>&1; then
+  cand="$(apt-cache policy "$pkg" 2>/dev/null | awk '/Candidate:/ {print $2; exit}')"
+  if [ -n "$cand" ] && [ "$cand" != "(none)" ]; then
     echo "$pkg" >> "$OPT"
   else
-    echo "BO QUA (khong co trong trixie): $pkg"
+    echo "BO QUA (khong cai duoc trong trixie): $pkg"
   fi
 done < packages-optional.txt
 echo "So goi tuy chon duoc giu: $(wc -l < "$OPT")"
