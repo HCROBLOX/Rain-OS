@@ -1,0 +1,96 @@
+#!/bin/bash
+# Build Rain OS ISO. Chạy trong container debian:trixie với quyền root.
+set -euo pipefail
+export DEBIAN_FRONTEND=noninteractive
+
+VER="4.2.7"
+
+# Mở thêm contrib / non-free để kiểm tra tên gói
+if [ -f /etc/apt/sources.list.d/debian.sources ]; then
+  sed -i 's/^Components: main$/Components: main contrib non-free non-free-firmware/' \
+    /etc/apt/sources.list.d/debian.sources
+fi
+
+apt-get update
+apt-get install -y --no-install-recommends live-build ca-certificates git python3 python3-pil
+
+chmod +x config/hooks/normal/*.hook.chroot
+
+# Sinh logo, icon, ảnh splash và ảnh nền mưa từ ảnh nền gốc
+python3 tools/make_assets.py .
+
+# Danh sách gói tùy chọn: chỉ giữ gói có thật trong Debian 13,
+# gói nào không tồn tại sẽ bị bỏ qua thay vì làm hỏng cả bản build.
+OPT=config/package-lists/rainos-optional.list.chroot
+: > "$OPT"
+while read -r pkg; do
+  case "$pkg" in
+    ''|'#'*) continue ;;
+  esac
+  if apt-cache show "$pkg" >/dev/null 2>&1; then
+    echo "$pkg" >> "$OPT"
+  else
+    echo "BO QUA (khong co trong trixie): $pkg"
+  fi
+done < packages-optional.txt
+echo "So goi tuy chon duoc giu: $(wc -l < "$OPT")"
+
+# Thương hiệu cho menu boot (isolinux / GRUB): đổi chữ Debian thành Rain OS, thay ảnh splash
+BL=/usr/share/live/build/bootloaders
+if [ -d "$BL" ]; then
+  mkdir -p config/bootloaders
+  cp -r "$BL"/* config/bootloaders/
+  find config/bootloaders -type f -name 'splash.png' -exec cp branding/splash.png {} \;
+  find config/bootloaders -type f -name 'splash.svg' -exec cp branding/splash.svg {} \;
+  find config/bootloaders -type f \( -name '*.cfg' -o -name '*.cfg.in' -o -name '*.cfg.*' \) \
+    -exec sed -i 's/Debian GNU\/Linux/Rain OS/g; s/Debian/Rain OS/g' {} + || true
+fi
+
+# Thêm mục boot "đồ họa an toàn" và "chạy trong RAM" vào menu BIOS (isolinux) và UEFI (GRUB)
+find config/bootloaders -type f -name 'live.cfg.in' 2>/dev/null | while read -r f; do
+  if grep -q '^label' "$f"; then
+    cat >> "$f" <<'EOT'
+
+label live-@FLAVOUR@-safe
+	menu label Rain OS (^do hoa an toan)
+	linux @LINUX@
+	initrd @INITRD@
+	append @APPEND_LIVE@ nomodeset
+
+label live-@FLAVOUR@-toram
+	menu label Rain OS (chay trong ^RAM)
+	linux @LINUX@
+	initrd @INITRD@
+	append @APPEND_LIVE@ toram
+EOT
+  elif grep -q 'menuentry' "$f"; then
+    cat >> "$f" <<'EOT'
+
+menuentry "Rain OS (do hoa an toan)" {
+	linux @LINUX@ @APPEND_LIVE@ nomodeset
+	initrd @INITRD@
+}
+
+menuentry "Rain OS (chay trong RAM)" {
+	linux @LINUX@ @APPEND_LIVE@ toram
+	initrd @INITRD@
+}
+EOT
+  fi
+done
+
+lb config \
+  --distribution trixie \
+  --architectures amd64 \
+  --archive-areas "main contrib non-free non-free-firmware" \
+  --debian-installer none \
+  --iso-application "Rain OS" \
+  --iso-volume "RAIN_OS" \
+  --iso-publisher "Rain OS" \
+  --bootappend-live "boot=live components quiet splash hostname=rainos username=rain locales=vi_VN.UTF-8 timezone=Asia/Ho_Chi_Minh keyboard-layouts=us"
+
+lb build
+
+mv live-image-*.iso "RainOS-${VER}-amd64.iso"
+sha256sum "RainOS-${VER}-amd64.iso" > "RainOS-${VER}.sha256"
+ls -lh RainOS-*

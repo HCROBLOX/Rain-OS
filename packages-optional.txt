@@ -1,0 +1,116 @@
+# Gói tùy chọn. build.sh kiểm tra từng gói, gói nào không có trong Debian 13 sẽ bị bỏ qua.
+# Mỗi dòng một gói.
+
+# Giao diện kiểu Mint / Ubuntu
+xfce4-whiskermenu-plugin
+xfce4-pulseaudio-plugin
+xfce4-power-manager-plugins
+xfce4-notifyd
+arc-theme
+papirus-icon-theme
+fonts-liberation
+fonts-dejavu
+thunar-archive-plugin
+xarchiver
+policykit-1-gnome
+
+# Thông báo cập nhật, tự nhận driver
+yad
+libnotify-bin
+pciutils
+
+# Âm thanh, bluetooth, in ấn, quét
+pipewire-audio
+pavucontrol
+blueman
+bluez
+cups
+system-config-printer
+printer-driver-gutenprint
+printer-driver-all
+hplip
+sane-utils
+simple-scan
+network-manager-openvpn-gnome
+
+# Ổ đĩa, USB, điện thoại
+gvfs-backends
+gvfs-fuse
+ntfs-3g
+exfatprogs
+dosfstools
+udisks2
+gnome-disk-utility
+gparted
+
+# Gõ tiếng Việt và ngôn ngữ
+fcitx5-frontend-gtk3
+fcitx5-frontend-gtk4
+firefox-esr-l10n-vi
+libreoffice-l10n-vi
+plymouth-label
+
+# Ứng dụng văn phòng, đa phương tiện
+libreoffice-writer
+libreoffice-calc
+libreoffice-impress
+libreoffice-gtk3
+thunderbird
+vlc
+evince
+mousepad
+transmission-gtk
+gnome-calculator
+ffmpeg
+gstreamer1.0-libav
+gstreamer1.0-plugins-good
+gstreamer1.0-plugins-bad
+gstreamer1.0-plugins-ugly
+
+# Cửa hàng ứng dụng, Flatpak, quản lý gói
+gnome-software
+gnome-software-plugin-flatpak
+flatpak
+packagekit
+synaptic
+
+# Bảo mật, cập nhật, sao lưu
+ufw
+gufw
+unattended-upgrades
+timeshift
+
+# Công cụ
+htop
+bash-completion
+usbutils
+lshw
+zip
+unzip
+p7zip-full
+unrar-free
+xdg-user-dirs
+xdg-user-dirs-gtk
+xdg-utils
+memtest86+
+
+# Driver, firmware, microcode
+firmware-linux
+firmware-iwlwifi
+firmware-realtek
+firmware-atheros
+firmware-misc-nonfree
+firmware-amd-graphics
+firmware-sof-signed
+intel-microcode
+amd64-microcode
+
+# Cài đặt vào ổ cứng (bootloader, mã hóa, LVM)
+os-prober
+efibootmgr
+shim-signed
+grub-efi-amd64-signed
+cryptsetup
+lvm2
+mtools
+dmidecode
