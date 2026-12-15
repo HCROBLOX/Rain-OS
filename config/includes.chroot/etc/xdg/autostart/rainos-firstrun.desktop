@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Rain OS First Run
+Exec=/usr/local/bin/rainos-firstrun
+OnlyShowIn=XFCE;
+X-GNOME-Autostart-enabled=true
+X-GNOME-Autostart-Delay=5
+NoDisplay=true

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Rain OS Update Notifier
+Exec=/usr/local/bin/rainos-update-notifier
+OnlyShowIn=XFCE;
+X-GNOME-Autostart-enabled=true
+X-GNOME-Autostart-Delay=15
+NoDisplay=true

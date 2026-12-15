@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Rain OS GPU Check
+Exec=/usr/local/bin/rainos-gpu-check
+OnlyShowIn=XFCE;
+X-GNOME-Autostart-enabled=true
+X-GNOME-Autostart-Delay=20
+NoDisplay=true
