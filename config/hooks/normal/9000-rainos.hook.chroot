@@ -1,40 +1,66 @@
 #!/bin/sh
-set -e
+VER="4.2.7"
 
 # --- Tên hệ điều hành ---
 rm -f /etc/os-release
-cat > /usr/lib/os-release <<'EOF'
-PRETTY_NAME="Rain OS 1.0"
+cat > /usr/lib/os-release <<EOF
+PRETTY_NAME="Rain OS ${VER}"
 NAME="Rain OS"
-VERSION_ID="1.0"
-VERSION="1.0"
+VERSION_ID="${VER}"
+VERSION="${VER} (Rain)"
+VERSION_CODENAME=trixie
 ID=rainos
 ID_LIKE=debian
-HOME_URL="https://github.com/"
+HOME_URL="https://github.com/HCROBLOX/Rain-OS"
+SUPPORT_URL="https://github.com/HCROBLOX/Rain-OS/issues"
+BUG_REPORT_URL="https://github.com/HCROBLOX/Rain-OS/issues"
 EOF
-ln -s /usr/lib/os-release /etc/os-release
+ln -sf /usr/lib/os-release /etc/os-release
 
-printf 'Rain OS 1.0 \\n \\l\n\n' > /etc/issue
-printf 'Rain OS 1.0\n' > /etc/issue.net
-printf 'Chao mung den Rain OS\n' > /etc/motd
+printf 'Rain OS %s \\n \\l\n\n' "$VER" > /etc/issue
+printf 'Rain OS %s\n' "$VER" > /etc/issue.net
+printf 'Chao mung den Rain OS %s\n' "$VER" > /etc/motd
+
+# Tên hiện trong menu GRUB của máy đã cài
+if [ -f /etc/default/grub ]; then
+  sed -i 's/^GRUB_DISTRIBUTOR=.*/GRUB_DISTRIBUTOR="Rain OS"/' /etc/default/grub
+fi
 
 # --- Logo Rain OS trong terminal (kiểu Ubuntu / Linux Mint) ---
 cat >> /etc/skel/.bashrc <<'EOF'
 
 # Rain OS banner
-if command -v fastfetch >/dev/null 2>&1; then
+if [ -t 1 ] && command -v fastfetch >/dev/null 2>&1; then
   fastfetch --logo /usr/share/rainos/logo.txt --logo-type file --logo-color-1 blue
 fi
+alias update='sudo apt update && sudo apt full-upgrade'
 EOF
 
-# --- Ảnh nền Rain OS: chạy 1 lần khi đăng nhập ---
-mkdir -p /etc/skel/.config/autostart
-cat > /etc/skel/.config/autostart/rainos-wallpaper.desktop <<'EOF'
-[Desktop Entry]
-Type=Application
-Name=Rain OS Wallpaper
-Exec=/usr/local/bin/rainos-wallpaper
-X-GNOME-Autostart-enabled=true
+# --- Gõ tiếng Việt (Unikey) cho người dùng mới ---
+mkdir -p /etc/skel/.config/fcitx5
+cat > /etc/skel/.config/fcitx5/profile <<'EOF'
+[Groups/0]
+Name=Default
+Default Layout=us
+DefaultIM=unikey
+
+[Groups/0/Items/0]
+Name=keyboard-us
+Layout=
+
+[Groups/0/Items/1]
+Name=unikey
+Layout=
+
+[GroupOrder]
+0=Default
 EOF
 
-chmod +x /usr/local/bin/rainos-wallpaper
+cat > /etc/skel/.xsessionrc <<'EOF'
+export GTK_IM_MODULE=fcitx
+export QT_IM_MODULE=fcitx
+export XMODIFIERS=@im=fcitx
+EOF
+
+chmod +x /usr/local/bin/rainos-* 2>/dev/null
+exit 0
