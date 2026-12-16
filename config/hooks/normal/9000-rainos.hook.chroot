@@ -23,7 +23,7 @@ ln -sf /usr/lib/os-release /etc/os-release
 mkdir -p /usr/share/rainos
 printf '%s\n' "$VER" > /usr/share/rainos/VERSION
 
-printf 'Rain OS %s \\n \\l\n\n' "$VER" > /etc/issue
+printf 'Rain OS %s \n \l\n\n' "$VER" > /etc/issue
 printf 'Rain OS %s\n' "$VER" > /etc/issue.net
 printf 'Chao mung den Rain OS %s\n' "$VER" > /etc/motd
 
