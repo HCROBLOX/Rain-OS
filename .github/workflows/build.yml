@@ -2,6 +2,19 @@ name: Build Rain OS
 
 on:
   workflow_dispatch:
+    inputs:
+      edition:
+        description: "Ban Rain OS: full (day du) hoac lite (nhe, khong Wine/LibreOffice)"
+        type: choice
+        options: [full, lite]
+        default: full
+      publish_release:
+        description: "Dang ISO len GitHub Releases (chia nho 1900MB)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -18,12 +31,65 @@ jobs:
 
       - name: Build ISO in Debian 13 container
         run: |
-          docker run --rm --privileged -v "$PWD":/work -w /work debian:trixie bash build.sh
+          docker run --rm --privileged -e EDITION="${{ inputs.edition || 'full' }}" -v "$PWD":/work -w /work debian:trixie bash build.sh
+
+      - name: Boot test with QEMU
+        continue-on-error: true
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y qemu-system-x86 python3-pil
+          ISO="$(ls RainOS-*-amd64.iso | head -1)"
+          ACCEL=tcg
+          [ -w /dev/kvm ] && ACCEL=kvm
+          qemu-system-x86_64 -accel "$ACCEL" -m 4096 -smp 2 -cdrom "$ISO" -boot d \
+            -display none -vga std -monitor unix:/tmp/qmon,server,nowait &
+          QPID=$!
+          sleep 240
+          python3 - <<'PY'
+          import socket, time
+          c = socket.socket(socket.AF_UNIX)
+          c.connect("/tmp/qmon")
+          time.sleep(1)
+          c.send(b"screendump boot.ppm\n")
+          time.sleep(3)
+          PY
+          kill $QPID || true
+          python3 - <<'PY'
+          from PIL import Image
+          im = Image.open("boot.ppm").convert("RGB")
+          im.save("boot-screenshot.png")
+          cols = len(set(im.resize((64, 48)).getdata()))
+          print("so mau khac nhau:", cols)
+          raise SystemExit(0 if cols > 12 else "man hinh gan nhu den: co the khong boot duoc")
+          PY
 
       - uses: actions/upload-artifact@v4
         with:
-          name: rainos-4.2.7-iso
+          name: rainos-4.4.1-iso
           path: |
-            RainOS-4.2.7-amd64.iso
-            RainOS-4.2.7.sha256
+            RainOS-*-amd64.iso
+            RainOS-*.sha256
+            boot-screenshot.png
           compression-level: 0
+
+      - name: Publish GitHub Release
+        if: ${{ inputs.publish_release }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EDITION_TAG: ${{ inputs.edition || 'full' }}
+        run: |
+          VER=4.4.1
+          ISO="$(ls RainOS-*-amd64.iso | head -1)"
+          BASE="${ISO%-amd64.iso}"
+          mkdir -p rel
+          split -b 1900M -d "$ISO" "rel/${ISO}.part"
+          cp "${BASE}.sha256" rel/
+          cat > notes.txt <<EOF
+          Rain OS ${VER} (${BASE})
+
+          ISO duoc chia thanh nhieu phan vi GitHub gioi han 2 GB moi tep.
+          Linux/macOS: cat ${ISO}.part* > ${ISO}
+          Windows (cmd): copy /b ${ISO}.part00 + ${ISO}.part01 ${ISO}
+          Kiem tra: sha256sum -c ${BASE}.sha256
+          EOF
+          gh release create "v${VER}-${EDITION_TAG}" rel/* --title "Rain OS ${VER} (${EDITION_TAG})" --notes-file notes.txt
