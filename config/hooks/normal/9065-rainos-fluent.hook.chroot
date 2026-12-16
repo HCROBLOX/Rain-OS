@@ -1,0 +1,29 @@
+#!/bin/sh
+# Giao diện kiểu Windows 11: tải theme Fluent (GTK + icon) của Vinceliuice từ GitHub.
+# Mọi bước đều "mềm": lỗi mạng hay đổi tên thì vẫn dùng Rain-Dark, không làm hỏng bản build.
+T=/tmp/fluent
+rm -rf "$T"; mkdir -p "$T"
+if command -v git >/dev/null 2>&1; then
+  git clone --depth 1 https://github.com/vinceliuice/Fluent-gtk-theme.git "$T/gtk" >/dev/null 2>&1 &&
+    (cd "$T/gtk" && sh ./install.sh -c dark --tweaks round >/dev/null 2>&1)
+  git clone --depth 1 https://github.com/vinceliuice/Fluent-icon-theme.git "$T/icons" >/dev/null 2>&1 &&
+    (cd "$T/icons" && sh ./install.sh >/dev/null 2>&1)
+fi
+rm -rf "$T"
+
+THEME="$(ls /usr/share/themes 2>/dev/null | grep -i fluent | grep -i dark | head -1)"
+ICONS="$(ls /usr/share/icons 2>/dev/null | grep -i '^fluent' | grep -i dark | head -1)"
+echo "Fluent GTK: \${THEME:-khong co}; Fluent icon: \${ICONS:-khong co}"
+
+XS=/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml
+WM=/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfwm4.xml
+GREETER=/etc/lightdm/lightdm-gtk-greeter.conf
+if [ -n "$THEME" ]; then
+  [ -f "$XS" ] && sed -i "s|name=\"ThemeName\" type=\"string\" value=\"[^\"]*\"|name=\"ThemeName\" type=\"string\" value=\"$THEME\"|" "$XS"
+  [ -f "$GREETER" ] && sed -i "s|^theme-name=.*|theme-name=$THEME|" "$GREETER"
+  [ -d "/usr/share/themes/$THEME/xfwm4" ] && [ -f "$WM" ] && sed -i "s|name=\"theme\" type=\"string\" value=\"[^\"]*\"|name=\"theme\" type=\"string\" value=\"$THEME\"|" "$WM"
+fi
+if [ -n "$ICONS" ]; then
+  [ -f "$XS" ] && sed -i "s|name=\"IconThemeName\" type=\"string\" value=\"[^\"]*\"|name=\"IconThemeName\" type=\"string\" value=\"$ICONS\"|" "$XS"
+fi
+exit 0
