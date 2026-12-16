@@ -1,30 +1,40 @@
-# Theme GRUB của Rain OS
+# Theme GRUB của Rain OS 6.0
 desktop-image: "background.png"
 desktop-color: "#050d1f"
 title-text: ""
 
++ label {
+  left = 0
+  top = 14%
+  width = 100%
+  align = "center"
+  text = "Rain OS"
+  color = "#ffffff"
+}
+
 + boot_menu {
-  left = 25%
-  top = 40%
-  width = 50%
-  height = 40%
+  left = 30%
+  top = 34%
+  width = 40%
+  height = 46%
   item_color = "#9ec7ff"
   selected_item_color = "#ffffff"
-  item_height = 32
-  item_padding = 8
+  item_height = 36
+  item_padding = 16
   item_spacing = 6
+  selected_item_pixmap_style = "select_*"
 }
 
 + progress_bar {
   id = "__timeout__"
-  left = 25%
-  top = 85%
-  width = 50%
-  height = 12
+  left = 30%
+  top = 86%
+  width = 40%
+  height = 8
   show_text = false
   bar_style = "*"
   highlight_style = "*"
   border_color = "#1e90ff"
   bg_color = "#050d1f"
-  fg_color = "#1e90ff"
+  fg_color = "#4db8ff"
 }

@@ -19,5 +19,5 @@ KEYSEL=$(zenity --list --title="Rain OS - Bàn phím" \
   vn "Bàn phím Việt (VN)") || exit 0
 [ -z "$KEYSEL" ] && exit 0
 
-xfce4-terminal --title="Rain OS Language" -x bash -c \
+konsole -e bash -c \
   "sudo localectl set-locale LANG=$LANGSEL; sudo localectl set-x11-keymap $KEYSEL; setxkbmap $KEYSEL; echo; echo 'Xong. Hãy đăng xuất rồi đăng nhập lại để áp dụng.'; read -r -p 'Enter'"
