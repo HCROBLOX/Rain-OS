@@ -1,0 +1,16 @@
+#!/bin/bash
+# Cài driver NVIDIA khi máy có card NVIDIA. Dùng --yes để bỏ qua câu hỏi đầu.
+GPU="$(lspci 2>/dev/null | grep -Ei 'vga|3d|display')"
+
+if echo "$GPU" | grep -qi nvidia; then
+  if [ "$1" != "--yes" ]; then
+    zenity --question --title="Rain OS" \
+      --text="Phát hiện card NVIDIA.\nCài driver NVIDIA chính hãng? Cần có mạng và phải khởi động lại sau khi cài." \
+      --ok-label="Cài đặt" --cancel-label="Hủy" || exit 0
+  fi
+  konsole -e bash -c \
+    'sudo apt update && sudo apt install -y linux-headers-amd64 nvidia-driver firmware-misc-nonfree; echo; echo "Hãy khởi động lại máy để áp dụng. Nếu bật Secure Boot, bạn cần ký module khi hệ thống hỏi."; read -r -p "Enter"'
+else
+  zenity --info --title="Rain OS" \
+    --text="Không phát hiện card NVIDIA.\nDriver mã nguồn mở cho Intel và AMD đã có sẵn trong hệ thống."
+fi

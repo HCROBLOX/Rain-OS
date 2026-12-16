@@ -1,0 +1,12 @@
+#!/bin/bash
+# Tham quan Rain OS lần đầu, 5 bước ngắn
+step() {
+  zenity --question --title="Rain OS - Tham quan ($1/5)" --width=440 \
+    --text="$2" --ok-label="Tiếp theo" --cancel-label="Dừng" 2>/dev/null
+}
+step 1 "<b>Gõ tiếng Việt</b>\n\nBấm Ctrl + Space để bật hoặc tắt Unikey. Muốn đổi sang VNI, mở Trung tâm Rain rồi chọn Kiểu gõ." || exit 0
+step 2 "<b>Cài ứng dụng</b>\n\nMở Cửa hàng ứng dụng trong Trung tâm Rain để cài từ Flathub. Phần mềm Windows chạy bằng mục Chạy file .exe hoặc Bottles." || exit 0
+step 3 "<b>Cập nhật</b>\n\nMục Cập nhật trong Trung tâm Rain cập nhật toàn bộ hệ thống. Nên bấm Tạo điểm khôi phục trước khi cập nhật lớn." || exit 0
+step 4 "<b>Chia ổ đĩa</b>\n\nTrung tâm Rain có nút Chia ổ đĩa (GParted). Hãy sao lưu dữ liệu trước khi sửa phân vùng." || exit 0
+step 5 "<b>Nhẹ hay đẹp</b>\n\nMáy hơi giật thì bấm Hiệu ứng đồ họa để tắt hiệu ứng. Dùng laptop thì chọn chế độ Năng lượng để tiết kiệm pin." || exit 0
+zenity --info --title="Rain OS" --text="Xong rồi! Mở lại bất cứ lúc nào bằng nút Tham quan trong Trung tâm Rain." 2>/dev/null

@@ -1,0 +1,27 @@
+#!/bin/bash
+# Chọn ảnh nền trong bộ ảnh nền mưa của Rain OS
+DIR=/usr/share/backgrounds/rainos
+
+CHOICE=$(zenity --list --title="Rain OS - Ảnh nền" \
+  --text="Chọn ảnh nền theo phong cách Rain" \
+  --column=File --column="Ảnh nền" --hide-column=1 --print-column=1 \
+  --width=400 --height=420 \
+  --ok-label="Đặt làm nền" --cancel-label="Đóng" \
+  "$DIR/rain-bloom-dark.png"   "Bloom đêm (mặc định)" \
+  "$DIR/rain-bloom-light.png"  "Bloom sáng" \
+  "$DIR/rain-ripple-dark.png"  "Gợn sóng đêm" \
+  "$DIR/rain-ripple-light.png" "Gợn sóng sáng" \
+  "$DIR/rain-aurora.png"  "Cực quang mưa (mới)" \
+  "$DIR/rain-dusk.png"    "Hoàng hôn mưa (mới)" \
+  "$DIR/rain-night.png"   "Mưa đêm (có logo)" \
+  "$DIR/rain-storm.png"   "Mưa bão" \
+  "$DIR/rain-mist.png"    "Mưa phùn (sáng)" \
+  "$DIR/rain-minimal.png" "Mưa tối giản" \
+  "/usr/share/backgrounds/rainos.png" "Rain OS gốc") || exit 0
+[ -z "$CHOICE" ] && exit 0
+
+if command -v plasma-apply-wallpaperimage >/dev/null 2>&1; then
+  plasma-apply-wallpaperimage "$CHOICE" >/dev/null 2>&1
+else
+  zenity --error --text="Không tìm thấy công cụ đặt ảnh nền của Plasma" 2>/dev/null
+fi

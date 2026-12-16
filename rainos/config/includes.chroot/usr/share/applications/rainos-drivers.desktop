@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Rain OS Drivers
+Name[vi]=Driver Rain OS
+Comment=Install graphics drivers
+Comment[vi]=Cài driver card đồ họa
+Exec=/usr/local/bin/rainos-drivers
+Icon=preferences-system
+Terminal=false
+Categories=System;Settings;

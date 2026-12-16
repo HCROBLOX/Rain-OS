@@ -1,0 +1,20 @@
+#!/bin/bash
+# Cập nhật toàn bộ hệ thống, xong thì tắt biểu tượng báo cập nhật.
+# Nếu có từ 30 gói trở lên cần cập nhật và Timeshift đã được thiết lập, hỏi có tạo
+# điểm khôi phục trước không (trả lời n để bỏ qua).
+read -r -d '' JOB <<'EOS'
+sudo apt update || { echo; read -r -p "Enter"; exit 1; }
+N=$(apt-get -s full-upgrade 2>/dev/null | grep -c '^Inst ')
+if [ "$N" -ge 30 ] && command -v timeshift >/dev/null 2>&1 && [ -f /etc/timeshift/timeshift.json ]; then
+  echo "Có $N gói sẽ được cập nhật."
+  read -r -p "Tạo điểm khôi phục (Timeshift) trước khi cập nhật? [Y/n] " A
+  case "$A" in
+    n|N) ;;
+    *) sudo timeshift --create --comments "Rain OS: truoc khi cap nhat" --tags O ;;
+  esac
+fi
+sudo apt full-upgrade
+pkill -f "[y]ad --notification" 2>/dev/null
+echo; read -r -p "Enter"
+EOS
+exec konsole -e bash -c "$JOB"
