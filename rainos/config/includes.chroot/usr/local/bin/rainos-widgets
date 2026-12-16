@@ -1,0 +1,323 @@
+#!/usr/bin/python3
+"""Bảng Widgets của Rain OS (Meta+W), giống bảng Widgets của Windows 11: trượt ra từ cạnh trái.
+Có đồng hồ và lịch âm, thời tiết (dùng rainos-weather), tình trạng máy và ghi chú nhanh.
+Bấm lần nữa hoặc Esc hoặc bấm ra ngoài để đóng."""
+import datetime
+import glob
+import json
+import os
+import shutil
+import signal
+import subprocess
+import sys
+import threading
+
+try:
+    import gi
+
+    gi.require_version("Gtk", "3.0")
+    from gi.repository import Gdk, GLib, Gtk
+except Exception:
+    sys.exit(3)
+
+HOME = os.path.expanduser("~")
+BIN = "/usr/local/bin/"
+NOTE_FILE = os.path.join(HOME, ".config", "rainos-notes.txt")
+PIDFILE = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "rainos-widgets.pid")
+WEEKDAYS = ["Thứ hai", "Thứ ba", "Thứ tư", "Thứ năm", "Thứ sáu", "Thứ bảy", "Chủ nhật"]
+
+CSS = b"""
+window { background-color: #0b1426; border: 1px solid rgba(120,160,230,0.28); border-radius: 16px; }
+.w-time { color: #ffffff; font-size: 34px; font-weight: bold; }
+.w-date { color: #8aa3c8; font-size: 13px; }
+.w-card { background-color: rgba(255,255,255,0.06); border: 1px solid rgba(120,160,230,0.16);
+          border-radius: 14px; padding: 14px; }
+.w-title { color: #4db8ff; font-size: 11px; font-weight: bold; }
+.w-big { color: #ffffff; font-size: 30px; font-weight: bold; }
+.w-text { color: #d6e6ff; font-size: 12px; }
+.w-sub { color: #8aa3c8; font-size: 11px; }
+progressbar trough { background-color: rgba(255,255,255,0.14); border-radius: 999px; min-height: 6px; }
+progressbar progress { background-color: #4db8ff; border-radius: 999px; min-height: 6px; }
+textview, textview text { background-color: transparent; color: #d6e6ff; font-size: 12px; }
+scrolledwindow { background-color: transparent; }
+"""
+
+
+def label(text, cls, xalign=0.0, wrap=False):
+    lab = Gtk.Label(label=text, xalign=xalign)
+    lab.get_style_context().add_class(cls)
+    lab.set_line_wrap(wrap)
+    return lab
+
+
+def card(title):
+    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+    box.get_style_context().add_class("w-card")
+    box.pack_start(label(title, "w-title"), False, False, 0)
+    return box
+
+
+def read_cpu():
+    try:
+        with open("/proc/stat") as f:
+            vals = [int(x) for x in f.readline().split()[1:]]
+        return sum(vals), vals[3] + (vals[4] if len(vals) > 4 else 0)
+    except (OSError, ValueError, IndexError):
+        return 0, 0
+
+
+def read_mem():
+    info = {}
+    try:
+        with open("/proc/meminfo") as f:
+            for line in f:
+                k, v = line.split(":", 1)
+                info[k] = int(v.split()[0])
+        return 1 - info["MemAvailable"] / info["MemTotal"]
+    except (OSError, ValueError, KeyError, ZeroDivisionError):
+        return 0.0
+
+
+def read_battery():
+    for path in glob.glob("/sys/class/power_supply/BAT*/capacity"):
+        try:
+            with open(path) as f:
+                return int(f.read().strip())
+        except (OSError, ValueError):
+            continue
+    return None
+
+
+def lunar_text():
+    try:
+        out = subprocess.run([BIN + "rainos-lunar", "--plain"], capture_output=True,
+                             text=True, timeout=4).stdout.strip()
+        return out
+    except Exception:
+        return ""
+
+
+class Widgets(Gtk.Window):
+    def __init__(self):
+        super().__init__(title="Rain OS")
+        self.set_decorated(False)
+        self.set_resizable(False)
+        self.set_skip_taskbar_hint(True)
+        self.set_keep_above(True)
+        self.set_type_hint(Gdk.WindowTypeHint.UTILITY)
+        self.connect("key-press-event", self.on_key)
+        self.connect("focus-out-event", lambda *_a: self.quit())
+        self.save_id = None
+        self.last_cpu = read_cpu()
+
+        provider = Gtk.CssProvider()
+        provider.load_from_data(CSS)
+        Gtk.StyleContext.add_provider_for_screen(
+            Gdk.Screen.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+
+        scroll = Gtk.ScrolledWindow()
+        scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        self.add(scroll)
+        col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        col.set_border_width(18)
+        scroll.add(col)
+
+        # Đồng hồ và lịch âm
+        head = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        self.time_lab = label("", "w-time")
+        self.date_lab = label("", "w-date")
+        head.pack_start(self.time_lab, False, False, 0)
+        head.pack_start(self.date_lab, False, False, 0)
+        col.pack_start(head, False, False, 0)
+
+        # Thời tiết
+        self.weather = card("THỜI TIẾT")
+        self.weather_body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        self.weather_body.pack_start(label("Đang tải…", "w-sub"), False, False, 0)
+        self.weather.pack_start(self.weather_body, False, False, 0)
+        col.pack_start(self.weather, False, False, 0)
+
+        # Tình trạng máy
+        sysbox = card("MÁY CỦA BẠN")
+        self.bars = {}
+        keys = [("cpu", "CPU"), ("ram", "RAM"), ("disk", "Ổ đĩa")]
+        if read_battery() is not None:
+            keys.append(("bat", "Pin"))
+        for key, name in keys:
+            row = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3)
+            top = Gtk.Box(spacing=6)
+            top.pack_start(label(name, "w-text"), True, True, 0)
+            val = label("", "w-sub", xalign=1.0)
+            top.pack_end(val, False, False, 0)
+            bar = Gtk.ProgressBar()
+            row.pack_start(top, False, False, 0)
+            row.pack_start(bar, False, False, 0)
+            sysbox.pack_start(row, False, False, 0)
+            self.bars[key] = (bar, val)
+        col.pack_start(sysbox, False, False, 0)
+
+        # Ghi chú nhanh
+        notes = card("GHI CHÚ NHANH")
+        self.buf = Gtk.TextBuffer()
+        try:
+            with open(NOTE_FILE, encoding="utf-8") as f:
+                self.buf.set_text(f.read())
+        except OSError:
+            pass
+        self.buf.connect("changed", self.on_note_changed)
+        view = Gtk.TextView(buffer=self.buf)
+        view.set_wrap_mode(Gtk.WrapMode.WORD_CHAR)
+        view.set_size_request(-1, 140)
+        sw = Gtk.ScrolledWindow()
+        sw.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        sw.add(view)
+        notes.pack_start(sw, True, True, 0)
+        col.pack_start(notes, True, True, 0)
+
+        self.tick()
+        GLib.timeout_add_seconds(2, self.tick)
+        threading.Thread(target=self.load_weather, daemon=True).start()
+
+    # ---- cập nhật định kỳ
+    def tick(self):
+        now = datetime.datetime.now()
+        self.time_lab.set_text(now.strftime("%H:%M"))
+        lunar = lunar_text() if now.second < 3 or not hasattr(self, "lunar") else self.lunar
+        self.lunar = lunar
+        self.date_lab.set_text("%s, %s%s" % (WEEKDAYS[now.weekday()], now.strftime("%d/%m/%Y"),
+                                             "  ·  " + lunar if lunar else ""))
+        total, idle = read_cpu()
+        dt, di = total - self.last_cpu[0], idle - self.last_cpu[1]
+        self.last_cpu = (total, idle)
+        cpu = 1 - di / dt if dt > 0 else 0.0
+        self.set_bar("cpu", cpu)
+        self.set_bar("ram", read_mem())
+        try:
+            du = shutil.disk_usage("/")
+            self.set_bar("disk", du.used / du.total)
+        except OSError:
+            pass
+        bat = read_battery()
+        if bat is not None and "bat" in self.bars:
+            self.set_bar("bat", bat / 100)
+        return True
+
+    def set_bar(self, key, frac):
+        if key in self.bars:
+            frac = max(0.0, min(1.0, frac))
+            self.bars[key][0].set_fraction(frac)
+            self.bars[key][1].set_text("%d%%" % round(frac * 100))
+
+    # ---- thời tiết (gọi rainos-weather ở luồng riêng để cửa sổ hiện ngay)
+    def load_weather(self):
+        data = None
+        try:
+            out = subprocess.run([BIN + "rainos-weather", "--json"], capture_output=True,
+                                 text=True, timeout=20).stdout
+            data = json.loads(out)
+        except Exception:
+            pass
+        GLib.idle_add(self.show_weather, data)
+
+    def show_weather(self, data):
+        for child in self.weather_body.get_children():
+            self.weather_body.remove(child)
+        now = (data or {}).get("now")
+        if not now:
+            self.weather_body.pack_start(
+                label("Chưa có dữ liệu thời tiết. Kiểm tra kết nối mạng.", "w-sub", wrap=True),
+                False, False, 0)
+        else:
+            top = Gtk.Box(spacing=10)
+            top.pack_start(label("%s %d°C" % (now["icon"], now["temp"]), "w-big"), False, False, 0)
+            info = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+            info.pack_start(label(data.get("name", ""), "w-text"), False, False, 0)
+            info.pack_start(label("%s · ẩm %d%% · gió %d km/h" % (
+                now["desc"], now["humidity"], now["wind"]), "w-sub"), False, False, 0)
+            top.pack_start(info, False, False, 0)
+            self.weather_body.pack_start(top, False, False, 0)
+            for day in data.get("days", [])[1:4]:
+                row = Gtk.Box(spacing=6)
+                row.pack_start(label("%s %s" % (day["icon"], day["label"]), "w-text"), True, True, 0)
+                row.pack_end(label("%d° / %d°  ·  mưa %d%%" % (
+                    day["min"], day["max"], day["rain"]), "w-sub", xalign=1.0), False, False, 0)
+                self.weather_body.pack_start(row, False, False, 0)
+        self.weather_body.show_all()
+        return False
+
+    # ---- ghi chú
+    def on_note_changed(self, _buf):
+        if self.save_id:
+            GLib.source_remove(self.save_id)
+        self.save_id = GLib.timeout_add(600, self.save_note)
+
+    def save_note(self):
+        self.save_id = None
+        try:
+            os.makedirs(os.path.dirname(NOTE_FILE), exist_ok=True)
+            text = self.buf.get_text(self.buf.get_start_iter(), self.buf.get_end_iter(), True)
+            with open(NOTE_FILE, "w", encoding="utf-8") as f:
+                f.write(text)
+        except OSError:
+            pass
+        return False
+
+    def quit(self):
+        if self.save_id:
+            GLib.source_remove(self.save_id)
+            self.save_note()
+        Gtk.main_quit()
+
+    def on_key(self, _w, event):
+        if event.keyval == Gdk.KEY_Escape:
+            self.quit()
+            return True
+        return False
+
+    def place(self):
+        """Đặt sát cạnh trái, cao gần hết vùng làm việc (Wayland có thể bỏ qua lệnh move)."""
+        try:
+            disp = Gdk.Display.get_default()
+            mon = disp.get_primary_monitor() or disp.get_monitor(0)
+            geo = mon.get_workarea()
+            self.set_default_size(420, geo.height - 24)
+            self.resize(420, geo.height - 24)
+            self.move(geo.x + 12, geo.y + 12)
+        except Exception:
+            self.set_default_size(420, 720)
+
+
+def toggle_running():
+    """Chạy lần thứ hai thì đóng bản đang mở."""
+    try:
+        with open(PIDFILE) as f:
+            pid = int(f.read().strip())
+        os.kill(pid, 0)
+        os.kill(pid, signal.SIGTERM)
+        return True
+    except (OSError, ValueError):
+        return False
+
+
+def main():
+    if toggle_running():
+        return 0
+    try:
+        with open(PIDFILE, "w") as f:
+            f.write(str(os.getpid()))
+    except OSError:
+        pass
+    win = Widgets()
+    win.place()
+    win.show_all()
+    signal.signal(signal.SIGTERM, lambda *_a: GLib.idle_add(win.quit))
+    Gtk.main()
+    try:
+        os.remove(PIDFILE)
+    except OSError:
+        pass
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

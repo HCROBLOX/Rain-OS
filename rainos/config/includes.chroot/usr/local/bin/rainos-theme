@@ -1,0 +1,81 @@
+#!/bin/bash
+# Đổi bộ giao diện. Dùng: rainos-theme [--defaults] [win11|macos] [dark|light]
+# --defaults: ghi mặc định hệ thống lúc build. Không có tham số thì hỏi sáng/tối.
+DEF=0; [ "$1" = "--defaults" ] && { DEF=1; shift; }
+STATE="$HOME/.config/rainos-style"
+STYLE="$1"; MODE="$2"
+if [ -z "$STYLE" ]; then
+  STYLE=win11; [ -f "$STATE" ] && read -r STYLE _ < "$STATE"
+  MODE=$(zenity --list --title="Rain OS - Sáng hay tối" --column=ID --column="Chế độ" \
+    --hide-column=1 --print-column=1 --width=320 --height=240 dark "Tối" light "Sáng" auto "Tự động (sáng 6h-18h)") || exit 0
+  [ -z "$MODE" ] && exit 0
+  if [ "$MODE" = auto ]; then
+    mkdir -p "$HOME/.config"; touch "$HOME/.config/rainos-daynight"
+    exec /usr/local/bin/rainos-daynight --once
+  fi
+  rm -f "$HOME/.config/rainos-daynight"
+fi
+[ "$MODE" = light ] || MODE=dark
+S=/usr/share
+
+if [ "$STYLE" = macos ]; then
+  N=WhiteSur; LEFT=XIA; RIGHT=""
+else
+  # Windows 11: không có nút menu bên trái, ba nút thu nhỏ, phóng to, đóng nằm bên phải
+  STYLE=win11; N=Fluent; LEFT=""; RIGHT=IAX
+fi
+if [ "$MODE" = dark ]; then CS=${N}Dark; SUF=-dark; KV=${N}Dark; BZ=BreezeDark; BP=breeze-dark
+else CS=${N}Light; SUF=-light; KV=$N; BZ=BreezeLight; BP=default; [ $N = WhiteSur ] && CS=$N; fi
+
+# Chọn tên đầu tiên có thật, không có thì dùng Breeze
+first() { d="$1"; shift; for n in "$@"; do [ -e "$d/$n" ] && { echo "$n"; return 0; }; done; return 1; }
+[ -f "$S/color-schemes/$CS.colors" ] || CS=$BZ
+PT=$(first $S/plasma/desktoptheme "$N$SUF" "$N") || PT=$BP
+IC=$(first $S/icons "$N$SUF" "$N") || IC=breeze$([ $MODE = dark ] && echo -dark)
+if AU=$(first $S/aurorae/themes "$N$SUF" "$N"); then LIB=org.kde.kwin.aurorae; DECO="__aurorae__svg__$AU"
+else LIB=org.kde.breeze; DECO=Breeze; fi
+WS=Breeze
+if [ -d "$S/Kvantum/$N" ] && ls /usr/lib/*/qt6/plugins/styles/libkvantum.so >/dev/null 2>&1; then WS=kvantum; fi
+CUR=breeze_cursors
+if [ "$STYLE" = macos ]; then CUR=$(first $S/icons WhiteSur-cursors) || CUR=breeze_cursors
+else CUR=$(first $S/icons Fluent-cursors Bibata-Modern-Ice Bibata-Modern-Classic) || CUR=breeze_cursors; fi
+
+if [ "$DEF" = 1 ]; then
+  w() { kwriteconfig6 --file "/etc/xdg/$1" --group "$2" --key "$3" "$4"; }
+  KVDIR=/etc/skel/.config/Kvantum
+else
+  w() { kwriteconfig6 --file "$1" --group "$2" --key "$3" "$4"; }
+  KVDIR="$HOME/.config/Kvantum"
+fi
+w kdeglobals General ColorScheme "$CS"
+w kdeglobals Icons Theme "$IC"
+w kdeglobals KDE widgetStyle "$WS"
+w kdeglobals KDE AnimationDurationFactor 0.75
+w plasmarc Theme name "$PT"
+w kcminputrc Mouse cursorTheme "$CUR"
+w kwinrc org.kde.kdecoration2 library "$LIB"
+w kwinrc org.kde.kdecoration2 theme "$DECO"
+w kwinrc org.kde.kdecoration2 ButtonsOnLeft "$LEFT"
+w kwinrc org.kde.kdecoration2 ButtonsOnRight "$RIGHT"
+# Làm mờ nền (kính mờ) cho cả hai kiểu; macOS thu nhỏ cửa sổ kiểu "đèn thần", Windows 11 kiểu co lại
+if [ "$STYLE" = macos ]; then ML=true; SQ=false; else ML=false; SQ=true; fi
+w kwinrc Plugins blurEnabled true
+w kwinrc Plugins magiclampEnabled "$ML"
+w kwinrc Plugins squashEnabled "$SQ"
+if [ "$WS" = kvantum ]; then
+  mkdir -p "$KVDIR"; printf '[General]\ntheme=%s\n' "$KV" > "$KVDIR/kvantum.kvconfig"
+fi
+[ "$DEF" = 1 ] && exit 0
+
+WALLDIR=/usr/share/backgrounds/rainos
+WALL="$WALLDIR/rain-ripple-$MODE.png"
+# Kiểu Windows 11 dùng ảnh nền Bloom (có bản tối và sáng), macOS giữ ảnh gợn sóng
+[ "$STYLE" = win11 ] && [ -f "$WALLDIR/rain-bloom-$MODE.png" ] && WALL="$WALLDIR/rain-bloom-$MODE.png"
+plasma-apply-wallpaperimage "$WALL" >/dev/null 2>&1
+mkdir -p "$HOME/.config"; echo "$STYLE $MODE" > "$STATE"
+plasma-apply-colorscheme "$CS" >/dev/null 2>&1
+plasma-apply-desktoptheme "$PT" >/dev/null 2>&1
+plasma-apply-cursortheme "$CUR" >/dev/null 2>&1
+gdbus emit --session --object-path /KGlobalSettings --signal org.kde.KGlobalSettings.notifyChange 4 0 >/dev/null 2>&1
+gdbus call --session --dest org.kde.KWin --object-path /KWin --method org.kde.KWin.reconfigure >/dev/null 2>&1
+exit 0

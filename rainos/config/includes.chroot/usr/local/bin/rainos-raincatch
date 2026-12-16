@@ -1,0 +1,253 @@
+#!/usr/bin/python3
+"""Rain Catch: hứng giọt mưa bằng chiếc xô. Mini game của Rain OS.
+
+Điều khiển: rê chuột hoặc phím mũi tên / A D. P tạm dừng. Space chơi lại.
+"""
+import os
+import random
+import sys
+import time
+
+SCORE_FILE = os.path.join(os.path.expanduser("~"), ".config", "rainos-raincatch-score")
+
+
+class Game:
+    """Phần luật chơi, không phụ thuộc giao diện nên dễ kiểm tra."""
+
+    def __init__(self, width, height, rng=None):
+        self.w = width
+        self.h = height
+        self.rng = rng or random.Random()
+        self.reset()
+
+    def reset(self):
+        self.bucket_w = 84.0
+        self.bucket_h = 22.0
+        self.bucket_x = self.w / 2.0
+        self.drops = []
+        self.score = 0
+        self.lives = 3
+        self.over = False
+        self.time = 0.0
+        self.spawn_in = 0.4
+
+    @property
+    def level(self):
+        return 1 + self.score // 10
+
+    def move_to(self, x):
+        half = self.bucket_w / 2.0
+        self.bucket_x = min(max(x, half), self.w - half)
+
+    def move_by(self, dx):
+        self.move_to(self.bucket_x + dx)
+
+    def spawn(self):
+        gold = self.rng.random() < 0.08
+        self.drops.append({
+            "x": self.rng.uniform(16, self.w - 16),
+            "y": -10.0,
+            "vy": 150 + 18 * self.level + self.rng.uniform(0, 40),
+            "gold": gold,
+            "r": 9.0 if gold else 7.0,
+        })
+        base = max(0.25, 0.9 - 0.04 * self.level)
+        self.spawn_in = base * self.rng.uniform(0.7, 1.2)
+
+    def step(self, dt):
+        if self.over:
+            return
+        dt = min(dt, 0.05)
+        self.time += dt
+        self.spawn_in -= dt
+        if self.spawn_in <= 0:
+            self.spawn()
+        top = self.h - self.bucket_h - 12
+        alive = []
+        for d in self.drops:
+            d["y"] += d["vy"] * dt
+            in_rim = top <= d["y"] <= top + self.bucket_h
+            if in_rim and abs(d["x"] - self.bucket_x) <= self.bucket_w / 2.0 + d["r"] * 0.5:
+                self.score += 5 if d["gold"] else 1
+                continue
+            if d["y"] > self.h:
+                if not d["gold"]:
+                    self.lives -= 1
+                continue
+            alive.append(d)
+        self.drops = alive
+        if self.lives <= 0:
+            self.lives = 0
+            self.over = True
+
+
+def load_best():
+    try:
+        with open(SCORE_FILE) as f:
+            return int(f.read().strip() or 0)
+    except (OSError, ValueError):
+        return 0
+
+
+def save_best(value):
+    try:
+        os.makedirs(os.path.dirname(SCORE_FILE), exist_ok=True)
+        with open(SCORE_FILE, "w") as f:
+            f.write(str(int(value)))
+    except OSError:
+        pass
+
+
+def run_gui():
+    try:
+        import gi
+
+        gi.require_version("Gtk", "3.0")
+        from gi.repository import Gdk, GLib, Gtk
+    except Exception:
+        print("Cần python3-gi và GTK 3 để chạy game.", file=sys.stderr)
+        return 3
+
+    try:
+        import cairo
+    except Exception:
+        cairo = None
+
+    W, H = 420, 600
+    vi = os.environ.get("LANG", "").startswith("vi")
+
+    def t(a, b):
+        return a if vi else b
+
+    class Window(Gtk.Window):
+        def __init__(self):
+            super().__init__(title="Rain Catch")
+            self.set_resizable(False)
+            self.set_position(Gtk.WindowPosition.CENTER)
+            self.game = Game(W, H)
+            self.best = load_best()
+            self.paused = False
+            self.last = time.monotonic()
+
+            area = Gtk.DrawingArea()
+            area.set_size_request(W, H)
+            area.add_events(Gdk.EventMask.POINTER_MOTION_MASK | Gdk.EventMask.BUTTON_PRESS_MASK)
+            area.connect("draw", self.on_draw)
+            area.connect("motion-notify-event", self.on_motion)
+            area.connect("button-press-event", self.on_click)
+            self.area = area
+            self.add(area)
+            self.connect("key-press-event", self.on_key)
+            self.connect("destroy", Gtk.main_quit)
+            GLib.timeout_add(16, self.tick)
+
+        def tick(self):
+            now = time.monotonic()
+            dt = now - self.last
+            self.last = now
+            if not self.paused:
+                self.game.step(dt)
+                if self.game.over and self.game.score > self.best:
+                    self.best = self.game.score
+                    save_best(self.best)
+            self.area.queue_draw()
+            return True
+
+        def on_motion(self, _w, event):
+            if not self.paused:
+                self.game.move_to(event.x)
+            return True
+
+        def on_click(self, _w, _event):
+            if self.game.over:
+                self.game.reset()
+            return True
+
+        def on_key(self, _w, event):
+            key = event.keyval
+            if key in (Gdk.KEY_Left, Gdk.KEY_a, Gdk.KEY_A):
+                self.game.move_by(-36)
+            elif key in (Gdk.KEY_Right, Gdk.KEY_d, Gdk.KEY_D):
+                self.game.move_by(36)
+            elif key in (Gdk.KEY_p, Gdk.KEY_P):
+                self.paused = not self.paused
+            elif key in (Gdk.KEY_space, Gdk.KEY_Return) and self.game.over:
+                self.game.reset()
+            elif key == Gdk.KEY_Escape:
+                self.destroy()
+            return True
+
+        def text(self, cr, msg, x, y, size, rgb, center=False):
+            cr.set_source_rgb(*rgb)
+            cr.select_font_face("Sans")
+            cr.set_font_size(size)
+            if center:
+                ext = cr.text_extents(msg)
+                x = x - ext.width / 2.0 - ext.x_bearing
+            cr.move_to(x, y)
+            cr.show_text(msg)
+
+        def drop_shape(self, cr, x, y, r, rgb):
+            cr.set_source_rgb(*rgb)
+            cr.move_to(x, y - r * 1.8)
+            cr.curve_to(x + r * 0.2, y - r * 1.0, x + r, y - r * 0.6, x + r, y)
+            cr.arc(x, y, r, 0, 3.14159265)
+            cr.curve_to(x - r, y - r * 0.6, x - r * 0.2, y - r * 1.0, x, y - r * 1.8)
+            cr.fill()
+
+        def on_draw(self, _w, cr):
+            g = self.game
+            if cairo is not None:
+                grad = cairo.LinearGradient(0, 0, 0, H)
+                grad.add_color_stop_rgb(0, 0.012, 0.03, 0.08)
+                grad.add_color_stop_rgb(1, 0.03, 0.13, 0.27)
+                cr.set_source(grad)
+            else:
+                cr.set_source_rgb(0.02, 0.07, 0.17)
+            cr.rectangle(0, 0, W, H)
+            cr.fill()
+
+            for d in g.drops:
+                color = (1.0, 0.82, 0.25) if d["gold"] else (0.3, 0.72, 1.0)
+                self.drop_shape(cr, d["x"], d["y"], d["r"], color)
+
+            bx = g.bucket_x - g.bucket_w / 2.0
+            by = H - g.bucket_h - 12
+            cr.set_source_rgb(0.12, 0.56, 1.0)
+            cr.rectangle(bx, by, g.bucket_w, g.bucket_h)
+            cr.fill()
+            cr.set_source_rgb(0.3, 0.72, 1.0)
+            cr.rectangle(bx - 4, by - 4, g.bucket_w + 8, 5)
+            cr.fill()
+
+            self.text(cr, "%s: %d" % (t("Điểm", "Score"), g.score), 14, 28, 18, (0.84, 0.9, 1.0))
+            self.text(cr, "%s %d" % (t("Cấp", "Level"), g.level), 14, 50, 13, (0.54, 0.64, 0.78))
+            self.text(cr, "%s: %d" % (t("Cao nhất", "Best"), self.best), 14, 68, 13,
+                      (0.54, 0.64, 0.78))
+            for i in range(g.lives):
+                self.drop_shape(cr, W - 24 - i * 24, 54, 6, (0.3, 0.72, 1.0))
+
+            if self.paused:
+                self.text(cr, t("Tạm dừng (P)", "Paused (P)"), W / 2, H / 2, 26, (1, 1, 1), center=True)
+            if g.over:
+                cr.set_source_rgba(0.01, 0.02, 0.06, 0.78)
+                cr.rectangle(0, 0, W, H)
+                cr.fill()
+                self.text(cr, t("Hết lượt", "Game over"), W / 2, H / 2 - 30, 32, (1, 1, 1), center=True)
+                self.text(cr, "%s: %d" % (t("Điểm", "Score"), g.score), W / 2, H / 2 + 6, 20,
+                          (0.3, 0.72, 1.0), center=True)
+                self.text(cr, "%s: %d" % (t("Cao nhất", "Best"), self.best), W / 2, H / 2 + 34, 16,
+                          (0.84, 0.9, 1.0), center=True)
+                self.text(cr, t("Nhấn Space hoặc bấm chuột để chơi lại",
+                                "Press Space or click to play again"),
+                          W / 2, H / 2 + 72, 13, (0.54, 0.64, 0.78), center=True)
+            return False
+
+    win = Window()
+    win.show_all()
+    Gtk.main()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(run_gui())

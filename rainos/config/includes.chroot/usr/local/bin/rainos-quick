@@ -1,0 +1,376 @@
+#!/usr/bin/python3
+"""Cài đặt nhanh Rain OS (Meta+A), giống bảng Quick Settings của Windows 11:
+Wi-Fi, Bluetooth, chế độ máy bay, ánh sáng đêm, sáng/tối, hiệu ứng, tiết kiệm pin, âm lượng, độ sáng.
+Bấm lần nữa hoặc Esc hoặc bấm ra ngoài để đóng."""
+import os
+import re
+import signal
+import subprocess
+import sys
+
+try:
+    import gi
+
+    gi.require_version("Gtk", "3.0")
+    from gi.repository import Gdk, GLib, Gtk
+except Exception:
+    sys.exit(3)
+
+HOME = os.path.expanduser("~")
+BIN = "/usr/local/bin/"
+STYLE_FILE = os.path.join(HOME, ".config", "rainos-style")
+AUTO_FILE = os.path.join(HOME, ".config", "rainos-daynight")
+PIDFILE = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "rainos-quick.pid")
+FA_FAMILY = "FontAwesome, Font Awesome 5 Free, Font Awesome 6 Free"
+VI = (os.environ.get("LANG", "") + os.environ.get("LANGUAGE", "")).startswith("vi")
+BRIGHT = ("gdbus call --session --dest org.kde.Solid.PowerManagement "
+          "--object-path /org/kde/Solid/PowerManagement/Actions/BrightnessControl "
+          "--method org.kde.Solid.PowerManagement.Actions.BrightnessControl.")
+
+
+def t(vi, en):
+    return vi if VI else en
+
+
+def sh(cmd, timeout=4):
+    """Chạy lệnh, trả về (mã thoát, chữ in ra). Lỗi hoặc không có lệnh thì (1, '')."""
+    try:
+        res = subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=timeout)
+        return res.returncode, res.stdout.strip()
+    except Exception:
+        return 1, ""
+
+
+def fire(cmd):
+    try:
+        subprocess.Popen(cmd, shell=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                         start_new_session=True)
+    except Exception:
+        pass
+
+
+def have(cmd):
+    return sh("command -v %s" % cmd)[0] == 0
+
+
+# ---- trạng thái và công tắc ----
+def read_style():
+    style, mode = "win11", "dark"
+    try:
+        with open(STYLE_FILE) as f:
+            parts = f.read().split()
+        if parts and parts[0] in ("win11", "macos"):
+            style = parts[0]
+        if len(parts) > 1 and parts[1] in ("dark", "light"):
+            mode = parts[1]
+    except OSError:
+        pass
+    return style, mode
+
+
+def wifi_on():
+    return sh("nmcli -t -f WIFI radio")[1] == "enabled"
+
+
+def bt_on():
+    code, out = sh("rfkill list bluetooth")
+    return code == 0 and "Soft blocked: no" in out
+
+
+def night_on():
+    return sh("kreadconfig6 --file kwinrc --group NightColor --key Active")[1] == "true"
+
+
+def effects_on():
+    return sh("kreadconfig6 --file kdeglobals --group KDE --key AnimationDurationFactor")[1] != "0"
+
+
+def saver_on():
+    return sh("powerprofilesctl get")[1] == "power-saver"
+
+
+def dark_on():
+    return read_style()[1] == "dark"
+
+
+def airplane_on():
+    return have("nmcli") and not wifi_on() and not bt_on()
+
+
+def kwin_reconfigure():
+    sh("gdbus call --session --dest org.kde.KWin --object-path /KWin "
+       "--method org.kde.KWin.reconfigure")
+
+
+def toggle_wifi(on):
+    sh("nmcli radio wifi %s" % ("on" if on else "off"))
+
+
+def toggle_bt(on):
+    sh("rfkill %s bluetooth" % ("unblock" if on else "block"))
+
+
+def toggle_airplane(on):
+    if on:
+        sh("nmcli radio all off")
+        sh("rfkill block all")
+    else:
+        sh("rfkill unblock all")
+        sh("nmcli radio all on")
+
+
+def toggle_night(on):
+    f = "kwriteconfig6 --file kwinrc --group NightColor --key "
+    sh(f + "Mode Constant")
+    sh(f + "NightTemperature 4000")
+    sh(f + "Active " + ("true" if on else "false"))
+    kwin_reconfigure()
+
+
+def toggle_effects(_on):
+    fire(BIN + "rainos-effects")
+
+
+def toggle_saver(on):
+    sh("powerprofilesctl set %s" % ("power-saver" if on else "balanced"))
+
+
+def toggle_dark(on):
+    style, _ = read_style()
+    try:
+        if os.path.exists(AUTO_FILE):
+            os.remove(AUTO_FILE)
+    except OSError:
+        pass
+    fire("%srainos-theme %s %s" % (BIN, style, "dark" if on else "light"))
+
+
+# (id, mã FA, tên vi, tên en, đọc trạng thái, đổi trạng thái, lệnh cần có)
+TILES = [
+    ("wifi", "f1eb", "Wi-Fi", "Wi-Fi", wifi_on, toggle_wifi, "nmcli"),
+    ("bt", "f293", "Bluetooth", "Bluetooth", bt_on, toggle_bt, "rfkill"),
+    ("plane", "f072", "Chế độ máy bay", "Airplane mode", airplane_on, toggle_airplane, "nmcli"),
+    ("night", "f186", "Ánh sáng đêm", "Night light", night_on, toggle_night, "kwriteconfig6"),
+    ("dark", "f042", "Chế độ tối", "Dark mode", dark_on, toggle_dark, BIN + "rainos-theme"),
+    ("fx", "f0d0", "Hiệu ứng", "Effects", effects_on, toggle_effects, BIN + "rainos-effects"),
+    ("saver", "f06c", "Tiết kiệm pin", "Battery saver", saver_on, toggle_saver, "powerprofilesctl"),
+]
+
+CSS = b"""
+window { background-color: #0b1426; border: 1px solid rgba(120,160,230,0.28); border-radius: 16px; }
+.q-title { color: #ffffff; font-size: 13px; font-weight: bold; }
+.q-sub { color: #8aa3c8; font-size: 11px; }
+button.qtile {
+  background-image: none; background-color: rgba(255,255,255,0.06); box-shadow: none;
+  border: 1px solid rgba(120,160,230,0.16); border-radius: 12px; padding: 10px 8px;
+  color: #d6e6ff; transition: all 150ms ease-in-out;
+}
+button.qtile:hover { background-color: rgba(77,184,255,0.14); }
+button.qtile.on { background-color: #1e90ff; border-color: #4db8ff; color: #04121f; }
+button.qtile.on label { color: #04121f; }
+button.qtile label { color: #d6e6ff; font-size: 12px; font-weight: 600; }
+scale trough { background-color: rgba(255,255,255,0.14); border-radius: 999px; min-height: 6px; }
+scale highlight { background-color: #4db8ff; border-radius: 999px; }
+scale slider { background-color: #ffffff; border-radius: 999px; min-width: 16px; min-height: 16px; border: none; }
+label.q-icon { color: #4db8ff; }
+"""
+
+
+def glyph(code, color="#4db8ff", size=15000):
+    return '<span font_family="%s" size="%d" foreground="%s">%s</span>' % (
+        FA_FAMILY, size, color, chr(int(code, 16)))
+
+
+class Quick(Gtk.Window):
+    def __init__(self):
+        super().__init__(title="Rain OS")
+        self.set_decorated(False)
+        self.set_resizable(False)
+        self.set_skip_taskbar_hint(True)
+        self.set_keep_above(True)
+        self.set_type_hint(Gdk.WindowTypeHint.UTILITY)
+        self.set_default_size(360, -1)
+        self.connect("key-press-event", self.on_key)
+        self.connect("focus-out-event", lambda *_a: Gtk.main_quit())
+
+        provider = Gtk.CssProvider()
+        provider.load_from_data(CSS)
+        Gtk.StyleContext.add_provider_for_screen(
+            Gdk.Screen.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
+        box.set_border_width(18)
+        self.add(box)
+
+        title = Gtk.Label(label=t("Cài đặt nhanh", "Quick settings"), xalign=0)
+        title.get_style_context().add_class("q-title")
+        box.pack_start(title, False, False, 0)
+
+        grid = Gtk.Grid(column_spacing=8, row_spacing=8, column_homogeneous=True)
+        box.pack_start(grid, False, False, 0)
+        self.buttons = []
+        col = row = 0
+        for tile in TILES:
+            _id, code, vi, en, state, action, need = tile
+            if not (have(need) or os.path.exists(need)):
+                continue
+            btn = Gtk.Button()
+            btn.get_style_context().add_class("qtile")
+            inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+            icon = Gtk.Label()
+            icon.set_markup(glyph(code, "#d6e6ff", 17000))
+            name = Gtk.Label(label=t(vi, en))
+            inner.pack_start(icon, False, False, 0)
+            inner.pack_start(name, False, False, 0)
+            btn.add(inner)
+            btn.connect("clicked", self.on_tile, state, action)
+            grid.attach(btn, col, row, 1, 1)
+            self.buttons.append((btn, state))
+            col += 1
+            if col == 3:
+                col, row = 0, row + 1
+        self.refresh()
+
+        self.volume = self.add_slider(box, "f028", t("Âm lượng", "Volume"),
+                                      self.get_volume(), self.set_volume)
+        self.bright = None
+        cur = self.get_brightness()
+        if cur is not None:
+            self.bright = self.add_slider(box, "f185", t("Độ sáng", "Brightness"),
+                                          cur, self.set_brightness)
+
+        more = Gtk.Button(label=t("Mở Cài đặt hệ thống", "Open system settings"))
+        more.get_style_context().add_class("qtile")
+        more.connect("clicked", lambda _w: (fire("systemsettings"), Gtk.main_quit()))
+        box.pack_start(more, False, False, 0)
+        self.pending = {}
+
+    def add_slider(self, box, code, label, value, setter):
+        if value is None:
+            return None
+        row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+        icon = Gtk.Label()
+        icon.set_markup(glyph(code))
+        icon.set_size_request(22, -1)
+        scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, 100, 1)
+        scale.set_draw_value(False)
+        scale.set_hexpand(True)
+        scale.set_value(value)
+        scale.set_tooltip_text(label)
+        scale.connect("value-changed", self.on_slide, setter)
+        row.pack_start(icon, False, False, 0)
+        row.pack_start(scale, True, True, 0)
+        box.pack_start(row, False, False, 0)
+        return scale
+
+    # ---- âm lượng, độ sáng ----
+    @staticmethod
+    def get_volume():
+        code, out = sh("wpctl get-volume @DEFAULT_AUDIO_SINK@")
+        m = re.search(r"([0-9]*\.[0-9]+|[0-9]+)", out)
+        if code != 0 or not m:
+            return None
+        return min(100.0, float(m.group(1)) * 100)
+
+    @staticmethod
+    def set_volume(v):
+        sh("wpctl set-volume @DEFAULT_AUDIO_SINK@ %.2f" % (v / 100.0))
+
+    @staticmethod
+    def get_brightness():
+        c1, now = sh(BRIGHT + "brightness")
+        c2, top = sh(BRIGHT + "brightnessMax")
+        a, b = re.search(r"\d+", now), re.search(r"\d+", top)
+        if c1 != 0 or c2 != 0 or not a or not b or int(b.group()) == 0:
+            return None
+        return 100.0 * int(a.group()) / int(b.group())
+
+    @staticmethod
+    def set_brightness(v):
+        _c, top = sh(BRIGHT + "brightnessMax")
+        b = re.search(r"\d+", top)
+        if b:
+            sh(BRIGHT + "setBrightness %d" % max(1, int(int(b.group()) * v / 100.0)))
+
+    def on_slide(self, scale, setter):
+        """Gộp nhiều lần kéo thành một lệnh để khỏi chạy lệnh liên tục."""
+        key = id(scale)
+        if key in self.pending:
+            GLib.source_remove(self.pending[key])
+        self.pending[key] = GLib.timeout_add(
+            120, self.apply_slide, key, scale, setter)
+
+    def apply_slide(self, key, scale, setter):
+        self.pending.pop(key, None)
+        setter(scale.get_value())
+        return False
+
+    # ---- ô công tắc ----
+    def refresh(self):
+        for btn, state in self.buttons:
+            ctx = btn.get_style_context()
+            if state():
+                ctx.add_class("on")
+            else:
+                ctx.remove_class("on")
+
+    def on_tile(self, _btn, state, action):
+        action(not state())
+        GLib.timeout_add(700, self.after_toggle)
+
+    def after_toggle(self):
+        self.refresh()
+        return False
+
+    def on_key(self, _w, event):
+        if event.keyval == Gdk.KEY_Escape:
+            Gtk.main_quit()
+            return True
+        return False
+
+    def place(self):
+        """Đặt cửa sổ ở góc dưới bên phải, sát thanh tác vụ (Wayland có thể bỏ qua lệnh này)."""
+        try:
+            disp = Gdk.Display.get_default()
+            mon = disp.get_primary_monitor() or disp.get_monitor(0)
+            geo = mon.get_workarea()
+            w, h = self.get_size()
+            self.move(geo.x + geo.width - w - 12, geo.y + geo.height - h - 12)
+        except Exception:
+            pass
+
+
+def toggle_running():
+    """Chạy lần thứ hai thì đóng bản đang mở."""
+    try:
+        with open(PIDFILE) as f:
+            pid = int(f.read().strip())
+        os.kill(pid, 0)
+        os.kill(pid, signal.SIGTERM)
+        return True
+    except (OSError, ValueError):
+        return False
+
+
+def main():
+    if toggle_running():
+        return 0
+    try:
+        with open(PIDFILE, "w") as f:
+            f.write(str(os.getpid()))
+    except OSError:
+        pass
+    win = Quick()
+    win.show_all()
+    win.place()
+    signal.signal(signal.SIGTERM, lambda *_a: Gtk.main_quit())
+    Gtk.main()
+    try:
+        os.remove(PIDFILE)
+    except OSError:
+        pass
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,13 @@
+#!/bin/bash
+# Bật hoặc tắt hiệu ứng (chạy được cả Wayland lẫn X11)
+cur="$(kreadconfig6 --file kdeglobals --group KDE --key AnimationDurationFactor)"
+if [ "$cur" = 0 ]; then
+  f=0.75; blur=true; msg="Đã bật hiệu ứng."
+else
+  f=0; blur=false; msg="Đã tắt hiệu ứng. Máy sẽ nhẹ hơn."
+fi
+kwriteconfig6 --file kdeglobals --group KDE --key AnimationDurationFactor "$f"
+kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled "$blur"
+gdbus emit --session --object-path /KGlobalSettings --signal org.kde.KGlobalSettings.notifyChange 3 0 >/dev/null 2>&1
+gdbus call --session --dest org.kde.KWin --object-path /KWin --method org.kde.KWin.reconfigure >/dev/null 2>&1
+notify-send "Rain OS" "$msg" 2>/dev/null

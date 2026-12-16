@@ -1,0 +1,697 @@
+#!/usr/bin/python3
+"""Trung tâm Rain OS 6.2: gom mọi công cụ vào một cửa sổ, có tìm kiếm và nút đổi nhanh giao diện."""
+import datetime
+import os
+import shutil
+import subprocess
+import sys
+import unicodedata
+
+try:
+    import gi
+
+    gi.require_version("Gtk", "3.0")
+    from gi.repository import Gdk, GdkPixbuf, Gtk, Pango
+except Exception:
+    sys.exit(3)
+
+VER = "6.3.1"
+HOME = os.path.expanduser("~")
+MARK = os.path.join(HOME, ".config", "rainos-welcome-done")
+WELCOME = "--welcome" in sys.argv
+BIN = "/usr/local/bin/"
+FA_FAMILY = "FontAwesome, Font Awesome 5 Free, Font Awesome 6 Free"
+
+
+def read_cmdline():
+    try:
+        with open("/proc/cmdline") as f:
+            return f.read().split()
+    except OSError:
+        return []
+
+
+LIVE = "boot=live" in read_cmdline()
+VI = (os.environ.get("LANG", "") + os.environ.get("LANGUAGE", "")).startswith("vi")
+
+
+def has_fontawesome():
+    try:
+        out = subprocess.run(
+            ["fc-list"], capture_output=True, text=True, timeout=8
+        ).stdout.lower()
+        return "awesome" in out
+    except Exception:
+        return False
+
+
+def command_exists(cmd):
+    first = cmd.split()[0]
+    if os.path.isabs(first):
+        return os.path.exists(first)
+    path = os.environ.get("PATH", "") + ":/usr/sbin:/sbin:/usr/games"
+    return shutil.which(first, path=path) is not None
+
+
+FA = has_fontawesome()
+
+# (id, mã biểu tượng FA, tên vi, tên en, mô tả vi, mô tả en, lệnh, chỉ hiện khi)
+SECTIONS = [
+    (
+        "Bắt đầu",
+        "Get started",
+        [
+            ("install", "f019", "Cài đặt Rain OS", "Install Rain OS",
+             "Cài vào ổ cứng", "Install to disk", BIN + "rainos-install", "live"),
+            ("update", "f021", "Cập nhật", "Update",
+             "Cập nhật toàn hệ thống", "Update the whole system", BIN + "rainos-update", None),
+            ("drivers", "f2db", "Driver đồ họa", "Graphics driver",
+             "Cài driver NVIDIA", "Install NVIDIA driver", BIN + "rainos-drivers", None),
+            ("language", "f1ab", "Ngôn ngữ", "Language",
+             "Ngôn ngữ và bàn phím", "Language and keyboard", BIN + "rainos-language", None),
+            ("wallpaper", "f03e", "Ảnh nền mưa", "Rain wallpapers",
+             "Chọn ảnh nền", "Pick a wallpaper", BIN + "rainos-wallpaper-picker", None),
+            ("tour", "f277", "Tham quan", "Quick tour",
+             "5 bước làm quen Rain OS", "5 steps to get to know Rain OS", BIN + "rainos-tour", None),
+            ("mirror", "f0ac", "Máy chủ cập nhật", "Update mirror",
+             "Chọn máy chủ tải nhanh nhất", "Pick the fastest download server", BIN + "rainos-mirror", None),
+            ("power", "f240", "Năng lượng", "Power",
+             "Tiết kiệm pin hay hiệu năng", "Battery saver or performance", BIN + "rainos-power", None),
+            ("quick", "f1de", "Cài đặt nhanh", "Quick settings",
+             "Wi-Fi, sáng tối, âm lượng (Meta+A)", "Wi-Fi, dark mode, volume (Meta+A)", BIN + "rainos-quick", None),
+            ("weather", "f0c2", "Thời tiết", "Weather",
+             "Chọn thành phố hiện trên thanh tác vụ", "Pick the city shown on the taskbar", BIN + "rainos-weather --pick", None),
+            ("typing", "f11c", "Kiểu gõ", "Typing method",
+             "Telex, VNI cho Unikey", "Telex or VNI for Unikey", "fcitx5-configtool", None),
+            ("layout", "f2d0", "Kiểu giao diện", "Desktop style",
+             "Windows 11 hoặc macOS", "Windows 11 or macOS", BIN + "rainos-layout", None),
+            ("theme", "f042", "Sáng hoặc tối", "Light or dark",
+             "Đổi màu giao diện", "Switch colors", BIN + "rainos-theme", None),
+            ("effects", "f0d0", "Hiệu ứng đồ họa", "Visual effects",
+             "Bật tắt hiệu ứng, nhẹ hay đẹp", "Toggle effects, light or pretty", BIN + "rainos-effects", None),
+            ("settings", "f013", "Cài đặt", "Settings",
+             "Cài đặt hệ thống", "System settings", "systemsettings", None),
+        ],
+    ),
+    (
+        "Giải trí trong lúc chờ cài đặt",
+        "Play while you wait for the install",
+        [
+            ("raincatch", "f043", "Rain Catch", "Rain Catch",
+             "Hứng giọt mưa", "Catch the raindrops", BIN + "rainos-raincatch", None),
+            ("rainscreen", "f0e9", "Màn hình mưa", "Rain screen",
+             "Mưa rơi toàn màn hình", "Fullscreen rain", BIN + "rainos-rain", None),
+            ("mines", "f1e2", "Dò mìn", "Minesweeper",
+             "Game dò mìn", "Classic mines", "gnome-mines", None),
+            ("sudoku", "f00a", "Sudoku", "Sudoku",
+             "Giải ô số", "Number puzzles", "gnome-sudoku", None),
+            ("g2048", "f0c8", "2048", "2048",
+             "Ghép ô số", "Merge the tiles", "gnome-2048", None),
+            ("blocks", "f12e", "Xếp hình", "Falling blocks",
+             "Xếp khối rơi", "Stack falling blocks", "quadrapassel", None),
+            ("cards", "f004", "Bài Solitaire", "Solitaire",
+             "Nhiều trò bài", "Many card games", "aisleriot", None),
+        ],
+    ),
+    (
+        "Ứng dụng Windows và game",
+        "Windows apps and games",
+        [
+            ("exe", "f17a", "Chạy file .exe", "Run .exe files",
+             "Mở bằng Wine", "Open with Wine", BIN + "rainos-run-exe", None),
+            ("bottles", "f1b2", "Bottles", "Bottles",
+             "Quản lý ứng dụng Windows", "Manage Windows apps", BIN + "rainos-flatpak com.usebottles.bottles Bottles", None),
+            ("steam", "f1b6", "Steam", "Steam",
+             "Chơi game", "Play games", BIN + "rainos-flatpak com.valvesoftware.Steam Steam", None),
+            ("winapps", "f0f6", "Phần mềm Windows", "Windows software",
+             "Gợi ý phần mềm và cách chạy", "Software tips and how to run it", "xdg-open /usr/share/doc/rainos/windows-apps.txt", None),
+            ("store", "f290", "Cửa hàng ứng dụng", "App store",
+             "Cài thêm phần mềm", "Install more software", "plasma-discover", None),
+        ],
+    ),
+    (
+        "Ổ đĩa và an toàn",
+        "Disks and safety",
+        [
+            ("disks", "f0a0", "Chia ổ đĩa", "Partition disks",
+             "Mở GParted", "Open GParted", "gparted-pkexec || pkexec gparted", None),
+            ("firewall", "f132", "Tường lửa", "Firewall",
+             "Bật tắt tường lửa", "Turn the firewall on or off", "gufw", None),
+            ("snapshot", "f1da", "Điểm khôi phục", "Restore point",
+             "Tạo trước khi cập nhật lớn", "Create before big updates", BIN + "rainos-snapshot", None),
+            ("backup", "f1da", "Sao lưu", "Backup",
+             "Timeshift", "Timeshift", "timeshift-launcher", None),
+            ("repo", "f1c0", "Kho cập nhật Rain", "Rain update source",
+             "Bật tắt kho riêng", "Turn the Rain repo on or off", BIN + "rainos-repo", None),
+        ],
+    ),
+    (
+        "Dành cho người Việt",
+        "For Vietnamese users",
+        [
+            ("zalo", "f086", "Zalo", "Zalo",
+             "Mở Zalo Web", "Open Zalo Web", "xdg-open https://chat.zalo.me", None),
+            ("facebook", "f09a", "Facebook", "Facebook",
+             "Mở Facebook", "Open Facebook", "xdg-open https://www.facebook.com", None),
+            ("youtube", "f167", "YouTube", "YouTube",
+             "Xem video", "Watch videos", "xdg-open https://www.youtube.com", None),
+            ("web", "f0ac", "Trang Rain OS", "Rain OS website",
+             "Tin tức và tải về", "News and downloads", "xdg-open https://github.com/HCROBLOX/Rain-OS", None),
+        ],
+    ),
+]
+
+SECTION_ICONS = ["f015", "f11b", "f17a", "f132", "f0ac"]
+
+HOUR = datetime.datetime.now().hour
+STYLE_FILE = os.path.join(HOME, ".config", "rainos-style")
+AUTO_FILE = os.path.join(HOME, ".config", "rainos-daynight")
+
+CSS = b"""
+window { background-image: linear-gradient(180deg, #08111f 0%, #050a14 65%); }
+
+.rain-greet { color: #ffffff; font-size: 27px; font-weight: 700; }
+.rain-sub { color: #8aa3c8; font-size: 13px; }
+.rain-ver { color: #4d6a96; font-size: 12px; }
+.rain-section { color: #4db8ff; font-size: 12px; font-weight: bold; }
+.rain-empty { color: #8aa3c8; font-size: 14px; }
+
+entry.rain-search {
+  background-color: rgba(255,255,255,0.06); background-image: none;
+  border: 1px solid rgba(120,160,230,0.22); border-radius: 999px;
+  padding: 7px 14px; min-height: 20px; color: #e6f0ff; caret-color: #4db8ff;
+  box-shadow: none; transition: all 160ms ease-in-out;
+}
+entry.rain-search:focus {
+  border-color: #4db8ff; box-shadow: 0 0 0 3px rgba(77,184,255,0.18);
+}
+
+button.hero {
+  background-image: linear-gradient(135deg, #4db8ff, #1e90ff);
+  background-color: #1e90ff; color: #04121f; border: none; box-shadow: none;
+  border-radius: 999px; padding: 10px 24px; font-weight: bold; font-size: 14px;
+  transition: all 160ms ease-in-out;
+}
+button.hero:hover { background-image: linear-gradient(135deg, #7cccff, #3aa0ff); }
+
+.seg {
+  background-color: rgba(255,255,255,0.05);
+  border: 1px solid rgba(120,160,230,0.18); border-radius: 999px; padding: 3px;
+}
+button.segbtn, button.chip {
+  background-image: none; background-color: transparent; box-shadow: none;
+  border: 1px solid transparent; border-radius: 999px; padding: 5px 15px;
+  color: #9db6dc; font-weight: 600; font-size: 12px;
+  transition: all 150ms ease-in-out;
+}
+button.chip { border-color: rgba(120,160,230,0.18); background-color: rgba(255,255,255,0.05); }
+button.segbtn:hover, button.chip:hover { color: #ffffff; }
+button.segbtn.on { background-color: #1e90ff; color: #04121f; }
+.seg-caption { color: #6f89b3; font-size: 11px; font-weight: bold; }
+
+list.side { background-color: transparent; }
+list.side row {
+  padding: 10px 12px; margin: 2px 12px; border-radius: 12px;
+  transition: all 150ms ease-in-out;
+}
+list.side row:hover { background-color: rgba(77,184,255,0.08); }
+list.side row:selected { background-color: rgba(77,184,255,0.18); }
+label.side-icon { color: #4db8ff; }
+label.side-label { color: #bcd0ee; font-weight: 600; font-size: 13px; }
+list.side row:selected label.side-label { color: #ffffff; }
+
+button.tile {
+  background-image: none; background-color: rgba(255,255,255,0.035);
+  border: 1px solid rgba(120,160,230,0.16); border-radius: 16px;
+  padding: 12px 14px; box-shadow: none;
+  transition: all 160ms ease-in-out;
+}
+button.tile:hover {
+  background-color: rgba(77,184,255,0.10); border-color: rgba(77,184,255,0.70);
+  box-shadow: 0 8px 22px rgba(0,0,0,0.38);
+}
+button.tile:active { background-color: rgba(77,184,255,0.20); }
+button.tile:focus { border-color: #4db8ff; }
+.icon-bubble {
+  background-image: linear-gradient(135deg, rgba(77,184,255,0.30), rgba(124,140,255,0.22));
+  border-radius: 13px; min-width: 46px; min-height: 46px;
+}
+label.bubble-letter { color: #4db8ff; font-size: 20px; font-weight: bold; }
+label.tile-title { color: #ffffff; font-size: 14px; font-weight: 600; }
+label.tile-desc { color: #8aa3c8; font-size: 11px; }
+
+button.closebtn {
+  background-image: none; background-color: rgba(255,255,255,0.08);
+  color: #e6f0ff; border: 1px solid rgba(120,160,230,0.22); box-shadow: none;
+  border-radius: 999px; padding: 8px 28px; font-weight: bold;
+  transition: all 150ms ease-in-out;
+}
+button.closebtn:hover { background-color: #1e90ff; color: #04121f; border-color: #1e90ff; }
+checkbutton label { color: #8aa3c8; font-size: 12px; }
+scrolledwindow { background-color: transparent; }
+separator { background-color: rgba(120,160,230,0.14); min-height: 1px; }
+"""
+
+
+def t(vi, en):
+    return vi if VI else en
+
+
+def fold(text):
+    """Bỏ dấu tiếng Việt để gõ không dấu vẫn tìm được."""
+    text = unicodedata.normalize("NFD", text.lower().replace("đ", "d"))
+    return "".join(ch for ch in text if not unicodedata.combining(ch))
+
+
+def read_style():
+    style, mode = "win11", "dark"
+    try:
+        with open(STYLE_FILE) as f:
+            parts = f.read().split()
+        if parts and parts[0] in ("win11", "macos"):
+            style = parts[0]
+        if len(parts) > 1 and parts[1] in ("dark", "light"):
+            mode = parts[1]
+    except OSError:
+        pass
+    if os.path.exists(AUTO_FILE):
+        mode = "auto"
+    return style, mode
+
+
+def greeting():
+    if HOUR < 11:
+        return t("Chào buổi sáng", "Good morning")
+    if HOUR < 13:
+        return t("Chào buổi trưa", "Good day")
+    if HOUR < 18:
+        return t("Chào buổi chiều", "Good afternoon")
+    return t("Chào buổi tối", "Good evening")
+
+
+def show_error(parent, text):
+    dlg = Gtk.MessageDialog(
+        transient_for=parent, modal=True,
+        message_type=Gtk.MessageType.ERROR, buttons=Gtk.ButtonsType.CLOSE, text=text,
+    )
+    dlg.run()
+    dlg.destroy()
+
+
+def run_command(parent, cmd):
+    try:
+        subprocess.Popen(
+            cmd, shell=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            start_new_session=True,
+        )
+    except Exception as exc:
+        show_error(parent, str(exc))
+
+
+def icon_markup(code, size=21000):
+    glyph = chr(int(code, 16))
+    return '<span font_family="%s" size="%d" foreground="#4db8ff">%s</span>' % (
+        FA_FAMILY, size, glyph)
+
+
+def icon_widget(code, letter):
+    """Ô biểu tượng bo tròn. Không có Font Awesome thì dùng chữ cái đầu."""
+    bubble = Gtk.Box()
+    bubble.get_style_context().add_class("icon-bubble")
+    bubble.set_valign(Gtk.Align.CENTER)
+    label = Gtk.Label()
+    if FA:
+        label.set_markup(icon_markup(code))
+    else:
+        label.set_text(letter)
+        label.get_style_context().add_class("bubble-letter")
+    label.set_hexpand(True)
+    bubble.pack_start(label, True, True, 0)
+    return bubble
+
+
+class Center(Gtk.Window):
+    def __init__(self):
+        super().__init__(title="Rain OS")
+        self.set_default_size(980, 660)
+        self.set_position(Gtk.WindowPosition.CENTER)
+        icon = "/usr/share/rainos/icon-128.png"
+        if os.path.exists(icon):
+            try:
+                self.set_icon_from_file(icon)
+            except Exception:
+                pass
+        self.connect("delete-event", self.on_delete)
+        self.connect("key-press-event", self.on_key)
+
+        provider = Gtk.CssProvider()
+        provider.load_from_data(CSS)
+        Gtk.StyleContext.add_provider_for_screen(
+            Gdk.Screen.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+
+        self.visible_tiles = []
+        self.result_tiles = []
+        self.section_tiles = []
+        self.last_page = None
+        self.rows = {}
+
+        outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+        self.add(outer)
+        outer.pack_start(self.build_header(), False, False, 0)
+        outer.pack_start(self.build_quick_bar(), False, False, 0)
+        sep = Gtk.Separator()
+        sep.set_margin_top(12)
+        outer.pack_start(sep, False, False, 0)
+
+        self.stack = Gtk.Stack()
+        self.stack.set_transition_type(Gtk.StackTransitionType.CROSSFADE)
+        self.stack.set_transition_duration(150)
+        self.side = Gtk.ListBox()
+        self.side.get_style_context().add_class("side")
+        self.side.set_selection_mode(Gtk.SelectionMode.SINGLE)
+        self.side.connect("row-selected", self.on_side_selected)
+        side_scroll = Gtk.ScrolledWindow()
+        side_scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        side_scroll.set_size_request(240, -1)
+        side_scroll.add(self.side)
+        side_scroll.set_margin_top(10)
+
+        body = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL)
+        body.pack_start(side_scroll, False, False, 0)
+        body.pack_start(self.stack, True, True, 0)
+        outer.pack_start(body, True, True, 0)
+
+        first_row = None
+        for idx, (vi, en, tiles) in enumerate(SECTIONS):
+            visible = [x for x in tiles if self.is_visible(x[7]) and command_exists(x[6])]
+            if not visible:
+                continue
+            flow = self.new_flow()
+            for tile in visible:
+                child = self.build_tile(tile)
+                self.section_tiles.append(child)
+                flow.add(child)
+            self.visible_tiles.extend(visible)
+            self.stack.add_named(self.wrap_scroll(flow), en)
+            row = self.build_side_row(en, t(vi, en), SECTION_ICONS[idx % len(SECTION_ICONS)])
+            self.side.add(row)
+            self.rows[en] = row
+            first_row = first_row or row
+
+        self.stack.add_named(self.build_search_page(), "__search__")
+        outer.pack_start(self.build_footer(), False, False, 0)
+        if first_row is not None:
+            self.side.select_row(first_row)
+
+    # ---- bố cục ----
+    @staticmethod
+    def is_visible(only):
+        if only == "live":
+            return LIVE
+        if only == "installed":
+            return not LIVE
+        return True
+
+    @staticmethod
+    def new_flow():
+        flow = Gtk.FlowBox()
+        flow.set_selection_mode(Gtk.SelectionMode.NONE)
+        flow.set_valign(Gtk.Align.START)
+        flow.set_min_children_per_line(1)
+        flow.set_max_children_per_line(3)
+        flow.set_homogeneous(True)
+        flow.set_column_spacing(12)
+        flow.set_row_spacing(12)
+        flow.set_border_width(20)
+        return flow
+
+    @staticmethod
+    def wrap_scroll(child):
+        scroll = Gtk.ScrolledWindow()
+        scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        scroll.add(child)
+        return scroll
+
+    def build_header(self):
+        box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=16)
+        box.set_margin_start(24)
+        box.set_margin_end(24)
+        box.set_margin_top(20)
+        logo = "/usr/share/rainos/logo.png"
+        if os.path.exists(logo):
+            try:
+                pix = GdkPixbuf.Pixbuf.new_from_file_at_scale(logo, 120, -1, True)
+                box.pack_start(Gtk.Image.new_from_pixbuf(pix), False, False, 0)
+            except Exception:
+                pass
+        col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        col.set_valign(Gtk.Align.CENTER)
+        title = Gtk.Label(label=greeting(), xalign=0)
+        title.get_style_context().add_class("rain-greet")
+        if LIVE:
+            sub_text = t("Bạn đang chạy thử Rain OS từ USB. Cài vào máy khi sẵn sàng.",
+                         "You are trying Rain OS from USB. Install it when you are ready.")
+        else:
+            sub_text = t("Chọn một mục để bắt đầu.", "Pick an item to get started.")
+        sub = Gtk.Label(label=sub_text, xalign=0)
+        sub.get_style_context().add_class("rain-sub")
+        col.pack_start(title, False, False, 0)
+        col.pack_start(sub, False, False, 0)
+        box.pack_start(col, True, True, 0)
+
+        right = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        right.set_valign(Gtk.Align.CENTER)
+        self.search = Gtk.SearchEntry()
+        self.search.set_placeholder_text(t("Tìm công cụ (Ctrl+F)", "Search tools (Ctrl+F)"))
+        self.search.set_size_request(260, -1)
+        self.search.get_style_context().add_class("rain-search")
+        self.search.connect("search-changed", self.on_search)
+        right.pack_start(self.search, False, False, 0)
+        if LIVE and command_exists(BIN + "rainos-install"):
+            hero = Gtk.Button(label=t("Cài đặt Rain OS", "Install Rain OS"))
+            hero.get_style_context().add_class("hero")
+            hero.connect("clicked", lambda _w: run_command(self, BIN + "rainos-install"))
+            right.pack_start(hero, False, False, 0)
+        box.pack_end(right, False, False, 0)
+        return box
+
+    def segmented(self, caption, options, current, on_pick):
+        col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        cap = Gtk.Label(label=caption.upper(), xalign=0)
+        cap.get_style_context().add_class("seg-caption")
+        col.pack_start(cap, False, False, 0)
+        seg = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=2)
+        seg.get_style_context().add_class("seg")
+        buttons = {}
+
+        def refresh(active):
+            for key, btn in buttons.items():
+                ctx = btn.get_style_context()
+                if key == active:
+                    ctx.add_class("on")
+                else:
+                    ctx.remove_class("on")
+
+        def clicked(_w, key):
+            on_pick(key)
+            refresh(key)
+
+        for key, label in options:
+            btn = Gtk.Button(label=label)
+            btn.get_style_context().add_class("segbtn")
+            btn.connect("clicked", clicked, key)
+            seg.pack_start(btn, False, False, 0)
+            buttons[key] = btn
+        refresh(current)
+        col.pack_start(seg, False, False, 0)
+        return col
+
+    def build_quick_bar(self):
+        style, mode = read_style()
+        bar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=22)
+        bar.set_margin_start(24)
+        bar.set_margin_end(24)
+        bar.set_margin_top(16)
+        if command_exists(BIN + "rainos-layout"):
+            bar.pack_start(self.segmented(
+                t("Kiểu giao diện", "Desktop style"),
+                [("win11", "Windows 11"), ("macos", "macOS")],
+                style, self.pick_style), False, False, 0)
+        if command_exists(BIN + "rainos-theme"):
+            bar.pack_start(self.segmented(
+                t("Màu giao diện", "Appearance"),
+                [("dark", t("Tối", "Dark")), ("light", t("Sáng", "Light")),
+                 ("auto", t("Tự động", "Auto"))],
+                mode, self.pick_mode), False, False, 0)
+        if command_exists(BIN + "rainos-effects"):
+            fx = Gtk.Button(label=t("Bật/tắt hiệu ứng", "Toggle effects"))
+            fx.get_style_context().add_class("chip")
+            fx.set_valign(Gtk.Align.END)
+            fx.connect("clicked", lambda _w: run_command(self, BIN + "rainos-effects"))
+            bar.pack_start(fx, False, False, 0)
+        return bar
+
+    def pick_style(self, style):
+        run_command(self, "%srainos-layout %s" % (BIN, style))
+
+    def pick_mode(self, mode):
+        style, _ = read_style()
+        try:
+            if mode == "auto":
+                os.makedirs(os.path.dirname(AUTO_FILE), exist_ok=True)
+                open(AUTO_FILE, "a").close()
+                run_command(self, BIN + "rainos-daynight --once")
+                return
+            if os.path.exists(AUTO_FILE):
+                os.remove(AUTO_FILE)
+        except OSError:
+            pass
+        run_command(self, "%srainos-theme %s %s" % (BIN, style, mode))
+
+    def build_side_row(self, key, text, code):
+        row = Gtk.ListBoxRow()
+        row.rain_key = key
+        box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+        icon = Gtk.Label()
+        icon.get_style_context().add_class("side-icon")
+        if FA:
+            icon.set_markup(icon_markup(code, 14000))
+        else:
+            icon.set_text("•")
+        icon.set_size_request(22, -1)
+        label = Gtk.Label(label=text, xalign=0)
+        label.get_style_context().add_class("side-label")
+        label.set_line_wrap(True)
+        box.pack_start(icon, False, False, 0)
+        box.pack_start(label, True, True, 0)
+        row.add(box)
+        return row
+
+    def build_tile(self, tile):
+        _id, code, vi, en, dvi, den, cmd, _only = tile
+        btn = Gtk.Button()
+        btn.get_style_context().add_class("tile")
+        btn.set_size_request(230, 78)
+        inner = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+        inner.set_halign(Gtk.Align.START)
+        inner.pack_start(icon_widget(code, t(vi, en)[:1].upper()), False, False, 0)
+        text = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        text.set_valign(Gtk.Align.CENTER)
+        name = Gtk.Label(label=t(vi, en), xalign=0)
+        name.get_style_context().add_class("tile-title")
+        name.set_ellipsize(Pango.EllipsizeMode.END)
+        desc = Gtk.Label(label=t(dvi, den), xalign=0)
+        desc.set_line_wrap(True)
+        desc.set_lines(2)
+        desc.set_ellipsize(Pango.EllipsizeMode.END)
+        desc.set_max_width_chars(24)
+        desc.get_style_context().add_class("tile-desc")
+        text.pack_start(name, False, False, 0)
+        text.pack_start(desc, False, False, 0)
+        inner.pack_start(text, True, True, 0)
+        btn.add(inner)
+        btn.connect("clicked", lambda _w, c=cmd: run_command(self, c))
+        child = Gtk.FlowBoxChild()
+        child.add(btn)
+        child.haystack = fold(" ".join((vi, en, dvi, den)))
+        return child
+
+    def build_search_page(self):
+        page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        self.results = self.new_flow()
+        self.results.set_filter_func(self.filter_tile)
+        for tile in self.visible_tiles:
+            child = self.build_tile(tile)
+            self.result_tiles.append(child)
+            self.results.add(child)
+        self.empty = Gtk.Label(label=t("Không thấy công cụ nào khớp.", "No matching tools."))
+        self.empty.get_style_context().add_class("rain-empty")
+        self.empty.set_margin_top(40)
+        page.pack_start(self.wrap_scroll(self.results), True, True, 0)
+        page.pack_start(self.empty, False, False, 0)
+        self.empty.set_no_show_all(True)
+        return page
+
+    def filter_tile(self, child):
+        query = fold(self.search.get_text().strip())
+        return query in getattr(child, "haystack", "")
+
+    def build_footer(self):
+        box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+        box.set_margin_start(24)
+        box.set_margin_end(24)
+        box.set_margin_top(12)
+        box.set_margin_bottom(14)
+        self.show_again = Gtk.CheckButton(
+            label=t("Hiện màn hình này ở lần đăng nhập sau",
+                    "Show this screen at next login"))
+        self.show_again.set_active(True)
+        if WELCOME:
+            box.pack_start(self.show_again, True, True, 0)
+        else:
+            ver = Gtk.Label(label="Rain OS %s" % VER, xalign=0)
+            ver.get_style_context().add_class("rain-ver")
+            box.pack_start(ver, True, True, 0)
+        close = Gtk.Button(label=t("Đóng", "Close"))
+        close.get_style_context().add_class("closebtn")
+        close.connect("clicked", lambda _w: self.close())
+        box.pack_end(close, False, False, 0)
+        return box
+
+    # ---- sự kiện ----
+    def on_side_selected(self, _box, row):
+        if row is None:
+            return
+        self.last_page = row.rain_key
+        if not self.search.get_text():
+            self.stack.set_visible_child_name(row.rain_key)
+
+    def on_search(self, entry):
+        text = entry.get_text().strip()
+        if text:
+            self.results.invalidate_filter()
+            query = fold(text)
+            shown = any(query in getattr(c, "haystack", "") for c in self.result_tiles)
+            self.empty.set_visible(not shown)
+            self.stack.set_visible_child_name("__search__")
+        elif self.last_page:
+            self.stack.set_visible_child_name(self.last_page)
+
+    def on_key(self, _widget, event):
+        ctrl = event.state & Gdk.ModifierType.CONTROL_MASK
+        if ctrl and event.keyval in (Gdk.KEY_f, Gdk.KEY_F):
+            self.search.grab_focus()
+            return True
+        if event.keyval == Gdk.KEY_Escape:
+            if self.search.get_text():
+                self.search.set_text("")
+            else:
+                self.close()
+            return True
+        return False
+
+    def on_delete(self, _widget, _event):
+        if WELCOME:
+            try:
+                if self.show_again.get_active():
+                    if os.path.exists(MARK):
+                        os.remove(MARK)
+                else:
+                    os.makedirs(os.path.dirname(MARK), exist_ok=True)
+                    open(MARK, "a").close()
+            except OSError:
+                pass
+        Gtk.main_quit()
+        return False
+
+
+def main():
+    win = Center()
+    win.show_all()
+    win.empty.hide()
+    Gtk.main()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

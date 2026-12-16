@@ -1,0 +1,18 @@
+#!/bin/bash
+# Chọn chế độ năng lượng: tiết kiệm pin, cân bằng, hiệu năng
+if ! command -v powerprofilesctl >/dev/null 2>&1; then
+  zenity --error --text="Chưa cài power-profiles-daemon. Chạy: sudo apt install power-profiles-daemon" 2>/dev/null
+  exit 1
+fi
+cur="$(powerprofilesctl get 2>/dev/null)"
+PICK=$(zenity --list --title="Rain OS - Năng lượng" --text="Chế độ hiện tại: ${cur:-không rõ}" \
+  --column=ID --column="Chế độ" --hide-column=1 --print-column=1 --width=360 --height=280 \
+  power-saver "Tiết kiệm pin" balanced "Cân bằng" performance "Hiệu năng cao" \
+  --ok-label="Áp dụng" --cancel-label="Hủy") || exit 0
+[ -z "$PICK" ] && exit 0
+if powerprofilesctl set "$PICK" 2>/dev/null; then
+  msg="Đã chuyển sang chế độ: $PICK"
+else
+  msg="Máy này không hỗ trợ chế độ $PICK (ví dụ máy bàn không có chế độ hiệu năng)."
+fi
+zenity --info --text="$msg" 2>/dev/null
