@@ -1,0 +1,8 @@
+#!/bin/sh
+# Tinh chỉnh hiệu năng cho máy yếu: bật zram, tắt dịch vụ ít dùng
+systemctl enable zramswap >/dev/null 2>&1 || true
+systemctl disable NetworkManager-wait-online.service >/dev/null 2>&1 || true
+systemctl mask NetworkManager-wait-online.service >/dev/null 2>&1 || true
+systemctl disable ModemManager.service >/dev/null 2>&1 || true
+systemctl disable cups-browsed.service >/dev/null 2>&1 || true
+exit 0

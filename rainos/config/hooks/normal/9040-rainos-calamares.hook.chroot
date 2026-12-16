@@ -1,0 +1,91 @@
+#!/bin/sh
+# Đổi trình cài đặt Calamares sang thương hiệu Rain OS.
+# Mọi bước đều "mềm": lỗi thì bỏ qua, trình cài đặt vẫn chạy với giao diện gốc.
+VER="6.3.1"
+SETTINGS=/etc/calamares/settings.conf
+
+SRC=""
+for d in /etc/calamares/branding/debian /usr/share/calamares/branding/debian; do
+  if [ -d "$d" ]; then
+    SRC="$d"
+    break
+  fi
+done
+
+if [ -n "$SRC" ] && [ -f "$SETTINGS" ] && [ -f "$SRC/branding.desc" ]; then
+  DST="$(dirname "$SRC")/rainos"
+  rm -rf "$DST"
+  cp -a "$SRC" "$DST"
+  DESC="$DST/branding.desc"
+
+  sed -i -E 's/^( *componentName:).*/\1 rainos/' "$DESC"
+  sed -i 's/Debian GNU\/Linux/Rain OS/g; s/Debian/Rain OS/g' "$DESC"
+  sed -i -E "s/^( *(version|shortVersion):).*/\1 \"$VER\"/" "$DESC"
+  sed -i -E "s/^( *(versionedName|shortVersionedName):).*/\1 \"Rain OS $VER\"/" "$DESC"
+  sed -i -E 's/^( *sidebarBackground:).*/\1 "#05080f"/; s/^( *sidebarText:).*/\1 "#ffffff"/; s/^( *sidebarTextSelect:).*/\1 "#1e90ff"/' "$DESC"
+
+  for key in productLogo productIcon productWelcome; do
+    f=$(sed -n -E "s/^ *$key: *\"?([^\" ]+)\"?.*/\1/p" "$DESC" | head -n 1)
+    case "$f" in
+      *.png)
+        if [ "$key" = productWelcome ]; then
+          cp /usr/share/rainos/slide.png "$DST/$f"
+        else
+          cp /usr/share/rainos/icon-128.png "$DST/$f"
+        fi
+        ;;
+    esac
+  done
+
+  SLIDE=$(sed -n -E 's/^ *slideshow: *"?([^" ]+)"?.*/\1/p' "$DESC" | head -n 1)
+  case "$SLIDE" in
+    *.qml) ;;
+    *) SLIDE="show.qml" ;;
+  esac
+  cp /usr/share/rainos/slide.png "$DST/slide.png"
+  cat > "$DST/$SLIDE" <<'EOF'
+import QtQuick 2.0;
+import calamares.slideshow 1.0;
+
+Presentation {
+    id: presentation
+    Timer { interval: 8000; running: true; repeat: true; onTriggered: presentation.goToNextSlide() }
+
+    Slide {
+        Image { source: "slide.png"; anchors.fill: parent; fillMode: Image.PreserveAspectCrop }
+        Column {
+            anchors.centerIn: parent; spacing: 16; width: parent.width * 0.8
+            Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; color: "white"; font.pixelSize: 30; font.bold: true; text: "Chào mừng đến Rain OS" }
+            Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; color: "white"; font.pixelSize: 17; wrapMode: Text.WordWrap; text: "Đang cài đặt, bạn chờ một chút nhé." }
+        }
+    }
+    Slide {
+        Image { source: "slide.png"; anchors.fill: parent; fillMode: Image.PreserveAspectCrop }
+        Column {
+            anchors.centerIn: parent; spacing: 16; width: parent.width * 0.8
+            Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; color: "white"; font.pixelSize: 30; font.bold: true; text: "Quen thuộc như ở nhà" }
+            Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; color: "white"; font.pixelSize: 17; wrapMode: Text.WordWrap; text: "Menu Start ở giữa, chế độ sáng và tối, gõ tiếng Việt sẵn." }
+        }
+    }
+    Slide {
+        Image { source: "slide.png"; anchors.fill: parent; fillMode: Image.PreserveAspectCrop }
+        Column {
+            anchors.centerIn: parent; spacing: 16; width: parent.width * 0.8
+            Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; color: "white"; font.pixelSize: 30; font.bold: true; text: "Mọi công cụ ở một chỗ" }
+            Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; color: "white"; font.pixelSize: 17; wrapMode: Text.WordWrap; text: "Mở Trung tâm Rain để cập nhật, cài driver và thêm ứng dụng." }
+        }
+    }
+}
+EOF
+
+  sed -i -E 's/^( *branding:).*/\1 rainos/' "$SETTINGS"
+fi
+
+# Người dùng live là "rain", để Calamares xóa đi sau khi cài
+if [ -f /etc/calamares/modules/removeuser.conf ]; then
+  sed -i -E 's/^( *username:).*/\1 rain/' /etc/calamares/modules/removeuser.conf
+fi
+
+# Ẩn biểu tượng "Install Debian" gốc, đã có "Install Rain OS"
+rm -f /usr/share/applications/install-debian.desktop
+exit 0

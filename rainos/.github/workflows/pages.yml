@@ -1,0 +1,103 @@
+name: Publish Rain OS site and repo
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "site/**"
+      - "packaging/**"
+      - "config/includes.chroot/usr/**"
+      - ".github/workflows/pages.yml"
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Generate logo and wallpapers
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-pil apt-utils gnupg
+          python3 tools/make_assets.py .
+
+      - name: Build rainos-branding package
+        run: |
+          VER=6.3.1
+          PKG=pkg/rainos-branding
+          mkdir -p "$PKG/DEBIAN" "$PKG/usr/share"
+          cp -r config/includes.chroot/usr/share/rainos "$PKG/usr/share/"
+          mkdir -p "$PKG/usr/share/backgrounds" "$PKG/usr/share/plasma"
+          cp -r config/includes.chroot/usr/share/plasma/plasmoids "$PKG/usr/share/plasma/"
+          cp -r config/includes.chroot/usr/share/backgrounds/rainos "$PKG/usr/share/backgrounds/"
+          cp config/includes.chroot/usr/share/backgrounds/rainos.png "$PKG/usr/share/backgrounds/"
+          sed "s/@VERSION@/$VER/" packaging/rainos-branding/control > "$PKG/DEBIAN/control"
+          dpkg-deb --build --root-owner-group "$PKG" "rainos-branding_${VER}_all.deb"
+
+      - name: Build rainos-release package
+        run: |
+          VER=6.3.1
+          PKG=pkg/rainos-release
+          mkdir -p "$PKG/DEBIAN" "$PKG/usr/share/rainos"
+          echo "$VER" > "$PKG/usr/share/rainos/VERSION"
+          sed "s/@VERSION@/$VER/" packaging/rainos-release/control > "$PKG/DEBIAN/control"
+          cp packaging/rainos-release/postinst "$PKG/DEBIAN/postinst"
+          chmod 755 "$PKG/DEBIAN/postinst"
+          dpkg-deb --build --root-owner-group "$PKG" "rainos-release_${VER}_all.deb"
+
+      - name: Build rainos-tools package
+        run: |
+          VER=6.3.1
+          PKG=pkg/rainos-tools
+          mkdir -p "$PKG/DEBIAN" "$PKG/usr/local"
+          cp -r config/includes.chroot/usr/local/bin "$PKG/usr/local/"
+          chmod 755 "$PKG"/usr/local/bin/*
+          sed "s/@VERSION@/$VER/; s/rainos-release/rainos-tools/; s/^Description: .*/Description: Rain OS tools (Rain Center, games, updater scripts)/" packaging/rainos-release/control | \
+            awk 'BEGIN{d=0} /^Description:/{print; d=1; print " Scripts and tools of Rain OS, updated from the Rain OS repository."; next} d==1 && /^ /{next} {print}' > "$PKG/DEBIAN/control"
+          dpkg-deb --build --root-owner-group "$PKG" "rainos-tools_${VER}_all.deb"
+
+      - name: Build flat APT repository
+        run: |
+          mkdir -p public/apt
+          cp rainos-branding_*_all.deb rainos-release_*_all.deb rainos-tools_*_all.deb public/apt/
+          cp -r site/* public/
+          cd public/apt
+          dpkg-scanpackages --multiversion . > Packages
+          gzip -k -f Packages
+          apt-ftparchive release . > Release
+          if [ -n "$RAINOS_GPG_PRIVATE_KEY" ]; then
+            echo "$RAINOS_GPG_PRIVATE_KEY" | gpg --batch --import
+            KEYID="$(gpg --list-secret-keys --with-colons | awk -F: '/^sec/ {print $5; exit}')"
+            gpg --batch --yes --default-key "$KEYID" --clearsign -o InRelease Release
+            gpg --batch --yes --default-key "$KEYID" -abs -o Release.gpg Release
+            gpg --batch --yes --export "$KEYID" > rainos.gpg
+            gpg --batch --yes --armor --export "$KEYID" > rainos.asc
+            echo "Da ky kho bang khoa $KEYID"
+          else
+            echo "::warning::Khong co khoa GPG: kho CHUA KY, rainos-repo se khong bat duoc kho nay tren may nguoi dung (xem docs/RELEASE.md)"
+          fi
+          ls -la
+        env:
+          RAINOS_GPG_PRIVATE_KEY: ${{ secrets.RAINOS_GPG_PRIVATE_KEY }}
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+
+      - id: deployment
+        uses: actions/deploy-pages@v4

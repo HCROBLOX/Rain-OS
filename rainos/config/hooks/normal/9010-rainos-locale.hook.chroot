@@ -1,0 +1,7 @@
+#!/bin/sh
+# Tạo locale tiếng Việt và tiếng Anh
+if [ -f /etc/locale.gen ]; then
+  sed -i 's/^# *\(vi_VN.UTF-8 UTF-8\)/\1/; s/^# *\(en_US.UTF-8 UTF-8\)/\1/' /etc/locale.gen
+  locale-gen || true
+fi
+exit 0
