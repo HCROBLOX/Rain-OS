@@ -3,7 +3,13 @@
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 
-VER="4.2.7"
+VER="4.4.1"
+# EDITION=full (mac dinh) hoac lite (bo Wine, LibreOffice, Thunderbird, VLC, game)
+EDITION="${EDITION:-full}"
+case "$EDITION" in full|lite) ;; *) echo "EDITION phai la full hoac lite"; exit 1 ;; esac
+SUFFIX=""
+[ "$EDITION" = "lite" ] && SUFFIX="-lite"
+LITE_SKIP='^(wine|wine64|winetricks|cabextract|libreoffice.*|thunderbird.*|vlc.*|gnome-(mines|sudoku|2048|chess|nibbles|tetravex|klotski|robots)|quadrapassel|aisleriot|five-or-more|lightsoff|iagno|hitori|swell-foop|memtest86\+)$'
 
 # Mở thêm contrib / non-free để kiểm tra tên gói
 if [ -f /etc/apt/sources.list.d/debian.sources ]; then
@@ -27,6 +33,10 @@ while read -r pkg; do
   case "$pkg" in
     ''|'#'*) continue ;;
   esac
+  if [ "$EDITION" = "lite" ] && echo "$pkg" | grep -Eq "$LITE_SKIP"; then
+    echo "BO QUA (ban lite): $pkg"
+    continue
+  fi
   cand="$(apt-cache policy "$pkg" 2>/dev/null | awk '/Candidate:/ {print $2; exit}')"
   if [ -n "$cand" ] && [ "$cand" != "(none)" ]; then
     echo "$pkg" >> "$OPT"
@@ -92,6 +102,6 @@ lb config \
 
 lb build
 
-mv live-image-*.iso "RainOS-${VER}-amd64.iso"
-sha256sum "RainOS-${VER}-amd64.iso" > "RainOS-${VER}.sha256"
+mv live-image-*.iso "RainOS-${VER}${SUFFIX}-amd64.iso"
+sha256sum "RainOS-${VER}${SUFFIX}-amd64.iso" > "RainOS-${VER}${SUFFIX}.sha256"
 ls -lh RainOS-*
