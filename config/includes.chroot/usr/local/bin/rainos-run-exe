@@ -1,0 +1,16 @@
+#!/bin/bash
+# Chạy file .exe hoặc .msi của Windows bằng Wine
+if ! command -v wine >/dev/null 2>&1; then
+  zenity --error --title="Rain OS" \
+    --text="Máy chưa có Wine.\nCài bằng lệnh: sudo apt install wine\nHoặc dùng Bottles trong Trung tâm Rain."
+  exit 1
+fi
+
+F=$(zenity --file-selection --title="Chọn file .exe hoặc .msi" \
+  --file-filter='Windows | *.exe *.EXE *.msi *.MSI') || exit 0
+[ -z "$F" ] && exit 0
+
+case "$F" in
+  *.msi|*.MSI) exec wine msiexec /i "$F" ;;
+  *) exec wine "$F" ;;
+esac
