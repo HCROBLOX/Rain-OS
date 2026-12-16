@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Rain OS 4.4.1</title>
+<title>Rain OS 4.7.0</title>
 <meta name="description" content="Rain OS là bản Linux dựa trên Debian 13, giao diện XFCE, gõ tiếng Việt sẵn, mang phong cách mưa.">
 <link rel="icon" href="favicon.png">
 <style>
@@ -80,7 +80,7 @@
   <div class="wrap">
     <div class="hero">
       <img class="logo" src="logo.png" alt="Rain OS">
-      <h1>Rain OS 4.4.1</h1>
+      <h1>Rain OS 4.7.0</h1>
       <p>Bản Linux dựa trên Debian 13 với giao diện XFCE, gõ tiếng Việt có sẵn và phong cách mưa của riêng Rain.</p>
       <a class="btn" id="download" href="https://github.com/HCROBLOX/Rain-OS/releases">Tải Rain OS</a>
       <a class="btn ghost" href="https://github.com/HCROBLOX/Rain-OS">Mã nguồn</a>
@@ -98,17 +98,20 @@
         <div class="card"><h3><i class="fa-brands fa-windows" style="color:#1e90ff;margin-right:8px"></i>Quen tay như Windows</h3><p>Phím Super mở menu, Super+E mở thư mục, Ctrl+Shift+Esc mở quản lý tác vụ. Chạy file .exe bằng Wine, có Bottles và Steam.</p></div>
         <div class="card"><h3><i class="fa-solid fa-table-columns" style="color:#1e90ff;margin-right:8px"></i>Trung tâm Rain</h3><p>Một cửa sổ gom cập nhật, driver, ngôn ngữ, ảnh nền, game, chia ổ đĩa và sao lưu.</p></div>
         <div class="card"><h3><i class="fa-solid fa-gamepad" style="color:#1e90ff;margin-right:8px"></i>Game giải trí khi cài</h3><p>Rain Catch hứng giọt mưa, Mìn, Sudoku, 2048, Tetris và bài Solitaire để đỡ chán lúc chờ cài đặt.</p></div>
+        <div class="card"><h3><i class="fa-solid fa-cloud-showers-heavy" style="color:#1e90ff;margin-right:8px"></i>Màn hình mưa</h3><p>Mưa rơi toàn màn hình khi máy nghỉ, theme GRUB riêng, mục boot lưu dữ liệu USB.</p></div>
+        <div class="card"><h3><i class="fa-solid fa-gauge-high" style="color:#1e90ff;margin-right:8px"></i>Nhanh và tiết kiệm</h3><p>Chọn máy chủ cập nhật nhanh nhất, chế độ năng lượng cho laptop, điểm khôi phục trước khi cập nhật.</p></div>
+        <div class="card"><h3><i class="fa-brands fa-windows" style="color:#1e90ff;margin-right:8px"></i>Giao diện kiểu Windows 11</h3><p>Thanh tác vụ ở giữa, menu Start quen thuộc, theme Fluent bo góc. Muốn kiểu cổ điển thì đổi bằng một nút.</p></div>
       </div>
     </section>
 
     <section id="tai">
       <h2>Tải về</h2>
       <p class="note">Kích thước ISO khoảng 3 đến 4 GB. Sau khi tải, so mã kiểm tra để chắc file không hỏng:</p>
-      <pre>sha256sum -c RainOS-4.4.1.sha256</pre>
+      <pre>sha256sum -c RainOS-4.7.0.sha256</pre>
       <p class="note">Có hai bản: full (đầy đủ Wine, LibreOffice, game) và lite (nhẹ hơn nhiều, hợp máy yếu). Xem thêm hướng dẫn cài trong docs/INSTALL.md của dự án.</p>
       <p class="note">GitHub giới hạn 2 GB mỗi tệp nên ISO trên trang Releases được chia thành nhiều phần. Tải hết các phần rồi nối lại:</p>
-      <pre>cat RainOS-4.4.1-amd64.iso.part* &gt; RainOS-4.4.1-amd64.iso</pre>
-      <p class="note">Trên Windows dùng: <code>copy /b RainOS-4.4.1-amd64.iso.part00 + RainOS-4.4.1-amd64.iso.part01 RainOS-4.4.1-amd64.iso</code></p>
+      <pre>cat RainOS-4.7.0-amd64.iso.part* &gt; RainOS-4.7.0-amd64.iso</pre>
+      <p class="note">Trên Windows dùng: <code>copy /b RainOS-4.7.0-amd64.iso.part00 + RainOS-4.7.0-amd64.iso.part01 RainOS-4.7.0-amd64.iso</code></p>
       <p class="note">Nút tải ở trên mở trang Releases của dự án. Chủ dự án có thể đổi đường dẫn này bằng cách sửa dòng <code>DOWNLOAD_URL</code> trong <code>site/index.html</code>.</p>
     </section>
 
