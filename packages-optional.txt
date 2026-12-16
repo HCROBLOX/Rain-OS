@@ -147,3 +147,13 @@ gnome-klotski
 gnome-robots
 zram-tools
 fcitx5-config-qt
+power-profiles-daemon
+btrfs-progs
+mokutil
+xautolock
+curl
+sassc
+gtk2-engines-murrine
+gnome-themes-extra
+librsvg2-common
+fonts-jetbrains-mono
