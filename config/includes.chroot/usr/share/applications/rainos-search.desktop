@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Search
+Name[vi]=Tìm kiếm
+Comment=Tìm ứng dụng, tệp và cài đặt (Meta+S)
+Exec=/usr/local/bin/rainos-search
+Icon=system-search
+Terminal=false
+Categories=Utility;
+OnlyShowIn=KDE;

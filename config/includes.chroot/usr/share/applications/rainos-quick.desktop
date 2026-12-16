@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Quick Settings
+Name[vi]=Cài đặt nhanh
+Comment=Wi-Fi, Bluetooth, sáng tối, âm lượng, độ sáng (Meta+A)
+Exec=/usr/local/bin/rainos-quick
+Icon=preferences-system
+Terminal=false
+Categories=System;Settings;
+OnlyShowIn=KDE;

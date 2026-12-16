@@ -1,0 +1,27 @@
+#!/bin/sh
+# Phiên live: xóa mật khẩu mặc định của tài khoản live, vào thẳng desktop, không hỏi mật khẩu
+# RAINOS_CMDLINE và RAINOS_ROOT chỉ dùng cho kiểm thử (tests/test_live_account.sh)
+CMDLINE="${RAINOS_CMDLINE:-/proc/cmdline}"
+R="${RAINOS_ROOT:-}"
+grep -qw 'boot=live' "$CMDLINE" 2>/dev/null || exit 0
+U="$(sed -n 's/.*[ ]username=\([^ ]*\).*/\1/p' "$CMDLINE")"
+if [ -z "$U" ] || ! id "$U" >/dev/null 2>&1; then
+  U="$(getent passwd 1000 | cut -d: -f1)"
+fi
+[ -n "$U" ] || exit 0
+
+# Không còn mật khẩu nào (live-config đặt mặc định là "live")
+passwd -d "$U" >/dev/null 2>&1
+
+# Đăng nhập thẳng vào desktop
+mkdir -p "$R/etc/sddm.conf.d"
+printf '[Autologin]\nUser=%s\n' "$U" > "$R/etc/sddm.conf.d/zz-rainos-live-user.conf"
+
+# Không tự khóa màn hình trong phiên live (không có mật khẩu để mở khóa)
+printf '\n[Daemon]\nAutolock=false\nLockOnResume=false\n' >> "$R/etc/xdg/kscreenlockerrc"
+
+# sudo không hỏi mật khẩu trong phiên live
+mkdir -p "$R/etc/sudoers.d"
+printf '%s ALL=(ALL) NOPASSWD: ALL\n' "$U" > "$R/etc/sudoers.d/zz-rainos-live"
+chmod 440 "$R/etc/sudoers.d/zz-rainos-live"
+exit 0
