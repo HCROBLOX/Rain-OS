@@ -1,0 +1,30 @@
+# Theme GRUB của Rain OS
+desktop-image: "background.png"
+desktop-color: "#050d1f"
+title-text: ""
+
++ boot_menu {
+  left = 25%
+  top = 40%
+  width = 50%
+  height = 40%
+  item_color = "#9ec7ff"
+  selected_item_color = "#ffffff"
+  item_height = 32
+  item_padding = 8
+  item_spacing = 6
+}
+
++ progress_bar {
+  id = "__timeout__"
+  left = 25%
+  top = 85%
+  width = 50%
+  height = 12
+  show_text = false
+  bar_style = "*"
+  highlight_style = "*"
+  border_color = "#1e90ff"
+  bg_color = "#050d1f"
+  fg_color = "#1e90ff"
+}
