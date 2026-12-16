@@ -1,0 +1,158 @@
+name: Build Rain OS
+
+on:
+  workflow_dispatch:
+    inputs:
+      edition:
+        description: "Ban Rain OS: full (day du), lite (nhe, khong Wine/LibreOffice) hoac both (build ca hai)"
+        type: choice
+        options: [full, lite, both]
+        default: full
+      snapshot:
+        description: "Tuy chon, thu nghiem: ghim goi theo snapshot.debian.org, dang YYYYMMDDTHHMMSSZ (de trong = kho Debian hien tai)"
+        type: string
+        default: ""
+      publish_release:
+        description: "Dang ISO len GitHub Releases (chia nho 1900MB)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: build (${{ matrix.edition }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        edition: ${{ fromJSON(inputs.edition == 'both' && '["full","lite"]' || format('["{0}"]', inputs.edition || 'full')) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost /opt/hostedtoolcache/CodeQL
+          sudo docker image prune --all --force || true
+          df -h /
+
+      - name: Build ISO in Debian 13 container
+        env:
+          SNAPSHOT_IN: ${{ inputs.snapshot }}
+        run: |
+          docker run --rm --privileged -e EDITION="${{ matrix.edition }}" -e SNAPSHOT="$SNAPSHOT_IN" -v "$PWD":/work -w /work debian:trixie bash build.sh
+
+      - name: Boot test with QEMU
+        # Bắt buộc phải qua khi đăng release; chạy thường thì chỉ cảnh báo
+        continue-on-error: ${{ !inputs.publish_release }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y qemu-system-x86 python3-pil
+          ISO="$(ls RainOS-*-amd64.iso | head -1)"
+          ACCEL=tcg
+          [ -w /dev/kvm ] && ACCEL=kvm
+          rm -f serial.log
+          qemu-system-x86_64 -accel "$ACCEL" -m 4096 -smp 2 -cdrom "$ISO" -boot d \
+            -display none -vga std -serial file:serial.log \
+            -monitor unix:/tmp/qmon,server,nowait &
+          QPID=$!
+          sleep 45
+          python3 - <<'PY'
+          import socket, time
+          c = socket.socket(socket.AF_UNIX)
+          c.connect("/tmp/qmon")
+          time.sleep(1)
+          c.send(b"sendkey ret\n")
+          time.sleep(1)
+          PY
+          # Phiên live phải tự đăng nhập vào desktop: rainos-firstrun ghi dấu ra cổng serial.
+          # Chờ tối đa 15 phút (chạy không KVM rất chậm).
+          LIVE_OK=no
+          for i in $(seq 1 90); do
+            if grep -q RAINOS_LIVE_DESKTOP_OK serial.log 2>/dev/null; then LIVE_OK=yes; break; fi
+            sleep 10
+          done
+          sleep 5
+          python3 - <<'PY'
+          import socket, time
+          c = socket.socket(socket.AF_UNIX)
+          c.connect("/tmp/qmon")
+          time.sleep(1)
+          c.send(b"screendump boot.ppm\n")
+          time.sleep(3)
+          PY
+          kill $QPID || true
+          python3 - <<'PY'
+          from PIL import Image
+          im = Image.open("boot.ppm").convert("RGB")
+          im.save("boot-screenshot.png")
+          cols = len(set(im.resize((64, 48)).getdata()))
+          print("so mau khac nhau:", cols)
+          raise SystemExit(0 if cols > 12 else "man hinh gan nhu den: co the khong boot duoc")
+          PY
+          cat serial.log | tail -5 || true
+          if [ "$LIVE_OK" != yes ]; then
+            echo "LOI: phien live khong tu dang nhap vao desktop (khong thay RAINOS_LIVE_DESKTOP_OK)"
+            exit 1
+          fi
+          echo "OK: phien live vao thang desktop, khong can mat khau"
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: rainos-6.3.1-iso-${{ matrix.edition }}
+          path: |
+            RainOS-*-amd64.iso
+            RainOS-*.sha256
+            build-report.txt
+            boot-screenshot.png
+            serial.log
+          compression-level: 0
+
+      - name: Publish GitHub Release
+        if: ${{ inputs.publish_release }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EDITION_TAG: ${{ matrix.edition }}
+          RAINOS_GPG_PRIVATE_KEY: ${{ secrets.RAINOS_GPG_PRIVATE_KEY }}
+        run: |
+          VER=6.3.1
+          ISO="$(ls RainOS-*-amd64.iso | head -1)"
+          BASE="${ISO%-amd64.iso}"
+          mkdir -p rel
+          split -b 1900M -d "$ISO" "rel/${ISO}.part"
+          cp "${BASE}.sha256" rel/
+          # Mã băm từng phần, để kiểm tra trước khi nối lại
+          (cd rel && sha256sum "${ISO}".part* > "${BASE}.parts.sha256")
+          # Ký hai file mã băm nếu đã có khóa GPG (xem docs/RELEASE.md)
+          SIGNED=no
+          if [ -n "$RAINOS_GPG_PRIVATE_KEY" ]; then
+            echo "$RAINOS_GPG_PRIVATE_KEY" | gpg --batch --import
+            KEYID="$(gpg --list-secret-keys --with-colons | awk -F: '/^sec/ {print $5; exit}')"
+            for f in "${BASE}.sha256" "${BASE}.parts.sha256"; do
+              gpg --batch --yes --default-key "$KEYID" --armor --detach-sign -o "rel/$f.asc" "rel/$f"
+            done
+            SIGNED=yes
+          fi
+          cat > notes.txt <<EOF
+          Rain OS ${VER} (${BASE})
+
+          ISO duoc chia thanh nhieu phan vi GitHub gioi han 2 GB moi tep.
+          1. Kiem tra tung phan: sha256sum -c ${BASE}.parts.sha256
+          2. Noi lai (Linux/macOS): cat ${ISO}.part* > ${ISO}
+             Windows (cmd): copy /b ${ISO}.part00 + ${ISO}.part01 ${ISO}
+          3. Kiem tra ISO: sha256sum -c ${BASE}.sha256
+          EOF
+          if [ "$SIGNED" = yes ]; then
+            cat >> notes.txt <<EOF
+
+          Hai file ma bam da duoc ky GPG (file .asc). Kiem tra chu ky bang khoa cong khai
+          tai https://hcroblox.github.io/Rain-OS/apt/rainos.asc, doi chieu dau van tay voi README:
+          gpg --verify ${BASE}.sha256.asc ${BASE}.sha256
+          EOF
+          else
+            printf '\nLuu y: ban phat hanh nay chua duoc ky GPG, chi co ma bam SHA-256.\n' >> notes.txt
+          fi
+          gh release create "v${VER}-${EDITION_TAG}" rel/* --title "Rain OS ${VER} (${EDITION_TAG})" --notes-file notes.txt
