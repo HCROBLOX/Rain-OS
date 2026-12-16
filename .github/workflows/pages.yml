@@ -30,12 +30,12 @@ jobs:
       - name: Generate logo and wallpapers
         run: |
           sudo apt-get update
-          sudo apt-get install -y python3-pil apt-utils
+          sudo apt-get install -y python3-pil apt-utils gnupg
           python3 tools/make_assets.py .
 
       - name: Build rainos-branding package
         run: |
-          VER=4.2.7
+          VER=4.4.1
           PKG=pkg/rainos-branding
           mkdir -p "$PKG/DEBIAN" "$PKG/usr/share"
           cp -r config/includes.chroot/usr/share/rainos "$PKG/usr/share/"
@@ -45,16 +45,51 @@ jobs:
           sed "s/@VERSION@/$VER/" packaging/rainos-branding/control > "$PKG/DEBIAN/control"
           dpkg-deb --build --root-owner-group "$PKG" "rainos-branding_${VER}_all.deb"
 
+      - name: Build rainos-release package
+        run: |
+          VER=4.4.1
+          PKG=pkg/rainos-release
+          mkdir -p "$PKG/DEBIAN" "$PKG/usr/share/rainos"
+          echo "$VER" > "$PKG/usr/share/rainos/VERSION"
+          sed "s/@VERSION@/$VER/" packaging/rainos-release/control > "$PKG/DEBIAN/control"
+          cp packaging/rainos-release/postinst "$PKG/DEBIAN/postinst"
+          chmod 755 "$PKG/DEBIAN/postinst"
+          dpkg-deb --build --root-owner-group "$PKG" "rainos-release_${VER}_all.deb"
+
+      - name: Build rainos-tools package
+        run: |
+          VER=4.4.1
+          PKG=pkg/rainos-tools
+          mkdir -p "$PKG/DEBIAN" "$PKG/usr/local"
+          cp -r config/includes.chroot/usr/local/bin "$PKG/usr/local/"
+          chmod 755 "$PKG"/usr/local/bin/*
+          sed "s/@VERSION@/$VER/; s/rainos-release/rainos-tools/; s/^Description: .*/Description: Rain OS tools (Rain Center, games, updater scripts)/" packaging/rainos-release/control | \
+            awk 'BEGIN{d=0} /^Description:/{print; d=1; print " Scripts and tools of Rain OS, updated from the Rain OS repository."; next} d==1 && /^ /{next} {print}' > "$PKG/DEBIAN/control"
+          dpkg-deb --build --root-owner-group "$PKG" "rainos-tools_${VER}_all.deb"
+
       - name: Build flat APT repository
         run: |
           mkdir -p public/apt
-          cp rainos-branding_*_all.deb public/apt/
+          cp rainos-branding_*_all.deb rainos-release_*_all.deb rainos-tools_*_all.deb public/apt/
           cp -r site/* public/
           cd public/apt
           dpkg-scanpackages --multiversion . > Packages
           gzip -k -f Packages
           apt-ftparchive release . > Release
+          if [ -n "$RAINOS_GPG_PRIVATE_KEY" ]; then
+            echo "$RAINOS_GPG_PRIVATE_KEY" | gpg --batch --import
+            KEYID="$(gpg --list-secret-keys --with-colons | awk -F: '/^sec/ {print $5; exit}')"
+            gpg --batch --yes --default-key "$KEYID" --clearsign -o InRelease Release
+            gpg --batch --yes --default-key "$KEYID" -abs -o Release.gpg Release
+            gpg --batch --yes --export "$KEYID" > rainos.gpg
+            gpg --batch --yes --armor --export "$KEYID" > rainos.asc
+            echo "Da ky kho bang khoa $KEYID"
+          else
+            echo "Khong co khoa GPG, kho de o che do Trusted: yes"
+          fi
           ls -la
+        env:
+          RAINOS_GPG_PRIVATE_KEY: ${{ secrets.RAINOS_GPG_PRIVATE_KEY }}
 
       - uses: actions/configure-pages@v5
 
