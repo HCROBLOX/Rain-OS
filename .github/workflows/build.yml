@@ -44,6 +44,15 @@ jobs:
           qemu-system-x86_64 -accel "$ACCEL" -m 4096 -smp 2 -cdrom "$ISO" -boot d \
             -display none -vga std -monitor unix:/tmp/qmon,server,nowait &
           QPID=$!
+          sleep 45
+          python3 - <<'PY'
+          import socket, time
+          c = socket.socket(socket.AF_UNIX)
+          c.connect("/tmp/qmon")
+          time.sleep(1)
+          c.send(b"sendkey ret\n")
+          time.sleep(1)
+          PY
           sleep 240
           python3 - <<'PY'
           import socket, time
@@ -65,10 +74,11 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: rainos-4.4.1-iso
+          name: rainos-4.7.0-iso
           path: |
             RainOS-*-amd64.iso
             RainOS-*.sha256
+            build-report.txt
             boot-screenshot.png
           compression-level: 0
 
@@ -78,7 +88,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           EDITION_TAG: ${{ inputs.edition || 'full' }}
         run: |
-          VER=4.4.1
+          VER=4.7.0
           ISO="$(ls RainOS-*-amd64.iso | head -1)"
           BASE="${ISO%-amd64.iso}"
           mkdir -p rel
