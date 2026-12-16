@@ -1,0 +1,11 @@
+#!/bin/bash
+# Bật hoặc tắt hiệu ứng đồ họa (compositor). Tắt thì máy nhẹ hơn, bật thì đẹp hơn.
+cur="$(xfconf-query -c xfwm4 -p /general/use_compositing 2>/dev/null)"
+if [ "$cur" = "true" ]; then
+  xfconf-query -c xfwm4 -p /general/use_compositing -n -t bool -s false
+  msg="Đã tắt hiệu ứng đồ họa. Máy sẽ nhẹ hơn."
+else
+  xfconf-query -c xfwm4 -p /general/use_compositing -n -t bool -s true
+  msg="Đã bật hiệu ứng đồ họa (bóng đổ, trong suốt). Nếu bị giật, bấm lại để tắt."
+fi
+if command -v notify-send >/dev/null 2>&1; then notify-send "Rain OS" "$msg"; else zenity --info --text="$msg" 2>/dev/null; fi
