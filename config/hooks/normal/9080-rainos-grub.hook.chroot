@@ -1,0 +1,12 @@
+#!/bin/sh
+# Ảnh nền GRUB lấy từ ảnh splash Rain OS (được sinh lúc build)
+T=/usr/share/grub/themes/rainos
+mkdir -p "$T"
+for src in /usr/share/rainos/splash.png /usr/share/plymouth/themes/rainos/splash.png /usr/share/backgrounds/rainos.png; do
+  if [ -f "$src" ]; then cp "$src" "$T/background.png"; break; fi
+done
+# Nếu không có ảnh nào thì bỏ theme để GRUB dùng giao diện mặc định
+if [ ! -f "$T/background.png" ]; then
+  sed -i '/GRUB_THEME/d' /etc/default/grub.d/rainos.cfg 2>/dev/null
+fi
+exit 0
