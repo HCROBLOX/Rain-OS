@@ -3,6 +3,9 @@
 MARK="$HOME/.config/rainos-firstrun-done"
 mkdir -p "$HOME/.config"
 
+# Phím tắt quen thuộc với người dùng Windows
+/usr/local/bin/rainos-windows-keys
+
 # Phiên live: đặt biểu tượng "Cài đặt Rain OS" lên màn hình nền
 if grep -qw 'boot=live' /proc/cmdline 2>/dev/null; then
   DESK="$(xdg-user-dir DESKTOP 2>/dev/null)"
