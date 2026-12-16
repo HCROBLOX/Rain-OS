@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Rain Catch
+Name[vi]=Rain Catch (hứng mưa)
+Comment=Catch the raindrops with your bucket
+Comment[vi]=Hứng giọt mưa bằng chiếc xô
+Exec=/usr/local/bin/rainos-raincatch
+Icon=applications-games
+Terminal=false
+Categories=Game;ArcadeGame;

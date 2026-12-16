@@ -1,0 +1,11 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [{ "Name": "Rain OS" }],
+        "Description": "Rain OS desktop (Windows 11 style by default)",
+        "Id": "org.rainos.desktop",
+        "License": "GPL-3.0",
+        "Name": "Rain OS",
+        "Version": "6.3.1"
+    }
+}

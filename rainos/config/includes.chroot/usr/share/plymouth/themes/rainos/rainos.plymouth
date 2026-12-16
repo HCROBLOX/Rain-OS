@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Rain OS
+Description=Rain OS boot splash
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/rainos
+ScriptFile=/usr/share/plymouth/themes/rainos/rainos.script

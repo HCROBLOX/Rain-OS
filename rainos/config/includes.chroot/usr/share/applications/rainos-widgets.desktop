@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Widgets
+Name[vi]=Widgets
+Comment=Đồng hồ, thời tiết, tình trạng máy, ghi chú nhanh (Meta+W)
+Exec=/usr/local/bin/rainos-widgets
+Icon=view-list-details
+Terminal=false
+Categories=Utility;
+OnlyShowIn=KDE;

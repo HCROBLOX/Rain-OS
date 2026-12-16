@@ -1,0 +1,5 @@
+{
+  "KPackageStructure": "Plasma/Applet",
+  "X-Plasma-API-Minimum-Version": "6.0",
+  "KPlugin": {"Id": "org.rainos.weather", "Name": "Rain Weather", "Description": "Thời tiết kiểu Windows 11 cho thanh tác vụ Rain OS", "Icon": "weather-showers", "Version": "6.3.1"}
+}

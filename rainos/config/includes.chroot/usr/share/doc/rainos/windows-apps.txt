@@ -1,0 +1,21 @@
+PHẦN MỀM WINDOWS TRÊN RAIN OS
+
+Cách chạy
+1. File .exe hoặc .msi: mở Trung tâm Rain, chọn "Chạy file .exe", chọn file.
+2. Phần mềm khó tính hoặc game: dùng Bottles (mỗi phần mềm một "chai" riêng, cài sẵn thư viện cần thiết).
+3. Game trên Steam: dùng Steam trong Trung tâm Rain, bật Proton trong Steam > Cài đặt > Steam Play.
+
+Nhóm thường chạy tốt trên Wine theo kinh nghiệm cộng đồng
+(Chưa được kiểm tra riêng trên Rain OS. Hãy thử và xem WineHQ AppDB để biết mức độ hỗ trợ từng phần mềm.)
+- Trình tiện ích nhỏ: 7-Zip, Notepad++, Foobar2000, IrfanView.
+- Một số bản Microsoft Office cũ (2007 đến 2010). Bản mới thường lỗi, nên dùng LibreOffice có sẵn.
+- Nhiều game cũ và game độc lập.
+
+Nhóm hay gặp vấn đề
+- Phần mềm có chống gian lận hoặc bảo vệ bản quyền ở mức nhân hệ điều hành.
+- Phần mềm cần driver riêng của Windows (một số thiết bị đo, máy in lạ).
+- Bộ Adobe mới. Hãy thử GIMP, Krita, Inkscape, Kdenlive thay thế.
+
+Mẹo
+- Phần mềm có bản web (Zalo, Facebook, Office web) thì dùng bản web trong Firefox sẽ ổn định hơn.
+- Báo lỗi hoặc chia sẻ phần mềm chạy tốt tại trang GitHub của Rain OS.

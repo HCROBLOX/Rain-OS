@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Rain Center
+Name[vi]=Trung tâm Rain
+Comment=Updates, drivers, wallpapers, games and more
+Comment[vi]=Cập nhật, driver, ảnh nền, game và nhiều hơn
+Exec=/usr/local/bin/rainos-center
+Icon=/usr/share/rainos/icon-128.png
+Terminal=false
+Categories=System;Settings;
