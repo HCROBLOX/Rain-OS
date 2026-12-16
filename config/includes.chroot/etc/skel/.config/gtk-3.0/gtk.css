@@ -1,0 +1,26 @@
+/* Rain OS: nút, ô nhập và menu bo tròn, mềm mại hơn */
+button {
+  border-radius: 8px;
+  padding: 5px 14px;
+  min-height: 26px;
+}
+entry, spinbutton {
+  border-radius: 8px;
+  padding: 4px 8px;
+  min-height: 26px;
+}
+menu, .popup, tooltip {
+  border-radius: 10px;
+}
+menuitem {
+  border-radius: 6px;
+  padding: 4px 8px;
+}
+scrollbar slider {
+  border-radius: 8px;
+  min-width: 8px;
+  min-height: 8px;
+}
+headerbar, .titlebar {
+  border-radius: 10px 10px 0 0;
+}
