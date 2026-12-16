@@ -1,6 +1,6 @@
 #!/bin/bash
 # Màn hình chào Rain OS
-VER="4.2.7"
+VER="4.4.1"
 MARK="$HOME/.config/rainos-welcome-done"
 
 LIVE=0
@@ -13,6 +13,16 @@ t() { if [ "$VI" = 1 ]; then printf '%s' "$1"; else printf '%s' "$2"; fi; }
 
 if [ "$1" != "--force" ] && [ -f "$MARK" ]; then
   exit 0
+fi
+
+# Ưu tiên Trung tâm Rain (GTK). Mã thoát 3 nghĩa là GTK không dùng được, rơi về bản zenity bên dưới.
+if command -v python3 >/dev/null 2>&1 && [ -x /usr/local/bin/rainos-center ]; then
+  if [ "$1" = "--force" ]; then
+    /usr/local/bin/rainos-center
+  else
+    /usr/local/bin/rainos-center --welcome
+  fi
+  [ $? -ne 3 ] && exit 0
 fi
 
 run_term() {
