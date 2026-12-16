@@ -1,8 +1,8 @@
-# Rain OS 4.4.1
+# Rain OS 4.7.0
 
 Bản Linux tùy biến dựa trên Debian 13 (trixie) + XFCE, build bằng live-build trên GitHub Actions.
 
-## Có gì trong 4.4.1
+## Có gì trong 4.7.0
 
 - Trình cài đặt Calamares: bấm "Cài đặt Rain OS" để cài vào ổ cứng
 - Gõ tiếng Việt sẵn (Unikey), giao diện mặc định tiếng Việt, múi giờ Việt Nam
@@ -22,13 +22,15 @@ Bản Linux tùy biến dựa trên Debian 13 (trixie) + XFCE, build bằng live
 - Theme Rain-Dark, âm thanh giọt mưa, lịch âm trên panel, phông tiếng Việt
 - Game giải trí lúc chờ cài đặt: Rain Catch và bộ game GNOME
 - Có bản lite nhẹ, zram, nút bật tắt hiệu ứng, chọn Telex hoặc VNI, hướng dẫn cài trong docs/INSTALL.md
+- Màn hình mưa, máy chủ cập nhật nhanh, năng lượng cho laptop, điểm khôi phục, tham quan lần đầu, theme GRUB, USB lưu dữ liệu
+- Giao diện kiểu Windows 11 (thanh tác vụ ở giữa, theme Fluent), đổi qua lại kiểu cổ điển bằng một nút
 - Phát hành: gói rainos-release, kho APT ký GPG tùy chọn, ISO chia phần trên Releases (xem docs/RELEASE.md)
 
 ## Cách build
 
 1. Đẩy toàn bộ thư mục này lên repo GitHub, giữ nguyên cấu trúc.
 2. Vào tab Actions -> Build Rain OS -> Run workflow.
-3. Chờ khoảng 40-90 phút, tải `rainos-4.4.1-iso` ở mục Artifacts.
+3. Chờ khoảng 40-90 phút, tải `rainos-4.7.0-iso` ở mục Artifacts.
 
 ## Tài khoản live
 
