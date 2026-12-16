@@ -1,7 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Rain OS Rain Screen
-Exec=sh -c 'command -v xautolock >/dev/null 2>&1 && exec xautolock -time 10 -locker /usr/local/bin/rainos-rain'
-OnlyShowIn=XFCE;
-X-GNOME-Autostart-enabled=true
-NoDisplay=true

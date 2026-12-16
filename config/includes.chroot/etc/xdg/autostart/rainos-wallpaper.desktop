@@ -1,7 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Rain OS Wallpaper
-Exec=/usr/local/bin/rainos-wallpaper
-OnlyShowIn=XFCE;
-X-GNOME-Autostart-enabled=true
-NoDisplay=true
