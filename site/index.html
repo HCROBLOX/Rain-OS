@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Rain OS 4.2.7</title>
+<title>Rain OS 4.4.1</title>
 <meta name="description" content="Rain OS là bản Linux dựa trên Debian 13, giao diện XFCE, gõ tiếng Việt sẵn, mang phong cách mưa.">
 <link rel="icon" href="favicon.png">
 <style>
@@ -60,6 +60,7 @@
   footer { text-align: center; color: var(--muted); font-size: 14px; padding: 36px 0 50px; }
   footer a { color: var(--blue); text-decoration: none; }
 </style>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 </head>
 <body>
 <canvas id="rain" aria-hidden="true"></canvas>
@@ -79,7 +80,7 @@
   <div class="wrap">
     <div class="hero">
       <img class="logo" src="logo.png" alt="Rain OS">
-      <h1>Rain OS 4.2.7</h1>
+      <h1>Rain OS 4.4.1</h1>
       <p>Bản Linux dựa trên Debian 13 với giao diện XFCE, gõ tiếng Việt có sẵn và phong cách mưa của riêng Rain.</p>
       <a class="btn" id="download" href="https://github.com/HCROBLOX/Rain-OS/releases">Tải Rain OS</a>
       <a class="btn ghost" href="https://github.com/HCROBLOX/Rain-OS">Mã nguồn</a>
@@ -88,19 +89,26 @@
     <section>
       <h2>Có gì trong Rain OS</h2>
       <div class="grid">
-        <div class="card"><h3>Cài như Ubuntu</h3><p>Trình cài đặt Calamares, bấm một nút là cài vào ổ cứng.</p></div>
-        <div class="card"><h3>Gõ tiếng Việt sẵn</h3><p>Unikey, giao diện tiếng Việt, múi giờ Việt Nam ngay khi mở máy.</p></div>
-        <div class="card"><h3>Phong cách mưa</h3><p>Bốn ảnh nền mưa, terminal xanh đêm, logo Rain khi khởi động và đăng nhập.</p></div>
-        <div class="card"><h3>Cập nhật dễ</h3><p>Biểu tượng báo cập nhật, tự cập nhật bảo mật, sao lưu Timeshift.</p></div>
-        <div class="card"><h3>Cửa hàng ứng dụng</h3><p>GNOME Software, Flatpak và Flathub, thêm Synaptic.</p></div>
-        <div class="card"><h3>Sẵn sàng làm việc</h3><p>LibreOffice, Firefox, Thunderbird, VLC, codec, tường lửa, driver wifi và máy in.</p></div>
+        <div class="card"><h3><i class="fa-solid fa-download" style="color:#1e90ff;margin-right:8px"></i>Cài như Ubuntu</h3><p>Trình cài đặt Calamares, bấm một nút là cài vào ổ cứng.</p></div>
+        <div class="card"><h3><i class="fa-solid fa-keyboard" style="color:#1e90ff;margin-right:8px"></i>Gõ tiếng Việt sẵn</h3><p>Unikey, giao diện tiếng Việt, múi giờ Việt Nam, lịch âm trên thanh panel.</p></div>
+        <div class="card"><h3><i class="fa-solid fa-cloud-rain" style="color:#1e90ff;margin-right:8px"></i>Phong cách mưa</h3><p>Theme Rain-Dark, bốn ảnh nền mưa, terminal xanh đêm, âm thanh giọt mưa khi đăng nhập.</p></div>
+        <div class="card"><h3><i class="fa-solid fa-rotate" style="color:#1e90ff;margin-right:8px"></i>Cập nhật dễ</h3><p>Biểu tượng báo cập nhật, tự cập nhật bảo mật, sao lưu Timeshift, kho APT riêng.</p></div>
+        <div class="card"><h3><i class="fa-solid fa-store" style="color:#1e90ff;margin-right:8px"></i>Cửa hàng ứng dụng</h3><p>GNOME Software, Flatpak và Flathub, thêm Synaptic.</p></div>
+        <div class="card"><h3><i class="fa-solid fa-briefcase" style="color:#1e90ff;margin-right:8px"></i>Sẵn sàng làm việc</h3><p>LibreOffice, Firefox, Thunderbird, VLC, codec, tường lửa, driver wifi và máy in.</p></div>
+        <div class="card"><h3><i class="fa-brands fa-windows" style="color:#1e90ff;margin-right:8px"></i>Quen tay như Windows</h3><p>Phím Super mở menu, Super+E mở thư mục, Ctrl+Shift+Esc mở quản lý tác vụ. Chạy file .exe bằng Wine, có Bottles và Steam.</p></div>
+        <div class="card"><h3><i class="fa-solid fa-table-columns" style="color:#1e90ff;margin-right:8px"></i>Trung tâm Rain</h3><p>Một cửa sổ gom cập nhật, driver, ngôn ngữ, ảnh nền, game, chia ổ đĩa và sao lưu.</p></div>
+        <div class="card"><h3><i class="fa-solid fa-gamepad" style="color:#1e90ff;margin-right:8px"></i>Game giải trí khi cài</h3><p>Rain Catch hứng giọt mưa, Mìn, Sudoku, 2048, Tetris và bài Solitaire để đỡ chán lúc chờ cài đặt.</p></div>
       </div>
     </section>
 
     <section id="tai">
       <h2>Tải về</h2>
       <p class="note">Kích thước ISO khoảng 3 đến 4 GB. Sau khi tải, so mã kiểm tra để chắc file không hỏng:</p>
-      <pre>sha256sum -c RainOS-4.2.7.sha256</pre>
+      <pre>sha256sum -c RainOS-4.4.1.sha256</pre>
+      <p class="note">Có hai bản: full (đầy đủ Wine, LibreOffice, game) và lite (nhẹ hơn nhiều, hợp máy yếu). Xem thêm hướng dẫn cài trong docs/INSTALL.md của dự án.</p>
+      <p class="note">GitHub giới hạn 2 GB mỗi tệp nên ISO trên trang Releases được chia thành nhiều phần. Tải hết các phần rồi nối lại:</p>
+      <pre>cat RainOS-4.4.1-amd64.iso.part* &gt; RainOS-4.4.1-amd64.iso</pre>
+      <p class="note">Trên Windows dùng: <code>copy /b RainOS-4.4.1-amd64.iso.part00 + RainOS-4.4.1-amd64.iso.part01 RainOS-4.4.1-amd64.iso</code></p>
       <p class="note">Nút tải ở trên mở trang Releases của dự án. Chủ dự án có thể đổi đường dẫn này bằng cách sửa dòng <code>DOWNLOAD_URL</code> trong <code>site/index.html</code>.</p>
     </section>
 
@@ -118,11 +126,11 @@
 
     <section id="kho">
       <h2>Kho cập nhật Rain OS</h2>
-      <p class="note">Gói <code>rainos-branding</code> giúp cập nhật logo và ảnh nền mà không cần cài lại. Trên máy đã cài Rain OS, mở "Kho cập nhật Rain OS" trong màn hình chào, hoặc chạy:</p>
+      <p class="note">Gói <code>rainos-branding</code> và <code>rainos-release</code> giúp cập nhật logo và ảnh nền mà không cần cài lại. Trên máy đã cài Rain OS, mở "Kho cập nhật Rain OS" trong màn hình chào, hoặc chạy:</p>
       <pre>sudo sed -i 's/^Enabled: no/Enabled: yes/' /etc/apt/sources.list.d/rainos.sources
 sudo apt update
-sudo apt install rainos-branding</pre>
-      <p class="note">Kho này do Rain cung cấp và chưa có chữ ký GPG, nên mặc định đang tắt. Chỉ bật nếu bạn tin tưởng.</p>
+sudo apt install rainos-branding rainos-release</pre>
+      <p class="note">Kho này do Rain cung cấp, mặc định đang tắt. Chỉ bật nếu bạn tin tưởng. Khi chủ dự án đã tạo khóa GPG, kho sẽ có thêm tệp ký InRelease.</p>
     </section>
   </div>
 </main>
