@@ -1,26 +1,23 @@
 #!/bin/bash
-# Đổi kiểu giao diện: Windows 11 (thanh tác vụ giữa) hoặc cổ điển (kiểu Mint)
+# Đổi kiểu giao diện KDE Plasma: Windows 11 (thanh tác vụ giữa) hoặc macOS (menu trên, dock dưới)
 L=/usr/share/rainos/layouts
-if [ "$1" = "win11" ] || [ "$1" = "classic" ]; then
+if [ "$1" = "win11" ] || [ "$1" = "macos" ]; then
   PICK="$1"
 else
-  PICK=$(zenity --list --title="Rain OS - Kiểu giao diện" --text="Chọn kiểu thanh tác vụ:" \
+  PICK=$(zenity --list --title="Rain OS - Kiểu giao diện" --text="Chọn kiểu giao diện:" \
     --column=ID --column="Kiểu" --hide-column=1 --print-column=1 --width=400 --height=260 \
-    win11 "Windows 11 (biểu tượng ở giữa)" classic "Cổ điển (kiểu Linux Mint)" \
+    win11 "Windows 11 (biểu tượng ở giữa)" macos "macOS (menu trên, dock dưới)" \
     --ok-label="Áp dụng" --cancel-label="Hủy") || exit 0
 fi
-[ -f "$L/$PICK.xml" ] || { zenity --error --text="Không thấy file bố cục $PICK" 2>/dev/null; exit 1; }
+[ -f "$L/$PICK.js" ] || { zenity --error --text="Không thấy file bố cục $PICK" 2>/dev/null; exit 1; }
 
-fluent="$(ls /usr/share/themes 2>/dev/null | grep -i fluent | grep -i dark | head -1)"
-if [ "$PICK" = "win11" ] && [ -n "$fluent" ]; then THEME="$fluent"; else THEME="Rain-Dark"; fi
-[ -d "/usr/share/themes/$THEME" ] || THEME="Adwaita-dark"
+MODE=dark
+[ -f "$HOME/.config/rainos-style" ] && read -r _ MODE < "$HOME/.config/rainos-style"
+/usr/local/bin/rainos-theme "$PICK" "$MODE"
 
-xfconf-query -c xsettings -p /Net/ThemeName -n -t string -s "$THEME" 2>/dev/null
-
-mkdir -p "$HOME/.config/xfce4/xfconf/xfce-perchannel-xml"
-xfce4-panel --quit 2>/dev/null
-sleep 1
-cp "$L/$PICK.xml" "$HOME/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml"
-pkill -u "$USER" xfconfd 2>/dev/null
-sleep 1
-(setsid xfce4-panel >/dev/null 2>&1 &)
+# Dựng lại panel bằng kịch bản Plasma
+if ! gdbus call --session --dest org.kde.plasmashell --object-path /PlasmaShell \
+     --method org.kde.PlasmaShell.evaluateScript "$(cat "$L/$PICK.js")" >/dev/null 2>&1; then
+  zenity --error --title="Rain OS" --text="Không đổi được bố cục. Hãy chạy lại khi đang ở phiên Plasma." 2>/dev/null
+  exit 1
+fi
