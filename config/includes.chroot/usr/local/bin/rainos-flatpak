@@ -17,6 +17,6 @@ fi
 if zenity --question --title="Rain OS" \
   --text="Cài $NAME từ Flathub?\nCần có mạng, dung lượng vài trăm MB." \
   --ok-label="Cài đặt" --cancel-label="Hủy"; then
-  xfce4-terminal --title="Rain OS - $NAME" -x bash -c \
+  konsole -e bash -c \
     "flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo; flatpak install --user -y flathub $APP && echo && echo 'Xong. Mở lại $NAME từ Trung tâm Rain.'; read -r -p 'Nhấn Enter để đóng'"
 fi
