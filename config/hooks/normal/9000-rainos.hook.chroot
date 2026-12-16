@@ -1,7 +1,11 @@
 #!/bin/sh
-VER="4.2.7"
+VER="4.4.1"
 
 # --- Tên hệ điều hành ---
+# Chuyển hướng os-release gốc của Debian để các bản cập nhật base-files không ghi đè tên Rain OS
+if [ -f /usr/lib/os-release ] && ! dpkg-divert --list 2>/dev/null | grep -q '/usr/lib/os-release'; then
+  dpkg-divert --local --rename --divert /usr/lib/os-release.debian --add /usr/lib/os-release || true
+fi
 rm -f /etc/os-release
 cat > /usr/lib/os-release <<EOF
 PRETTY_NAME="Rain OS ${VER}"
@@ -16,6 +20,8 @@ SUPPORT_URL="https://github.com/HCROBLOX/Rain-OS/issues"
 BUG_REPORT_URL="https://github.com/HCROBLOX/Rain-OS/issues"
 EOF
 ln -sf /usr/lib/os-release /etc/os-release
+mkdir -p /usr/share/rainos
+printf '%s\n' "$VER" > /usr/share/rainos/VERSION
 
 printf 'Rain OS %s \\n \\l\n\n' "$VER" > /etc/issue
 printf 'Rain OS %s\n' "$VER" > /etc/issue.net
