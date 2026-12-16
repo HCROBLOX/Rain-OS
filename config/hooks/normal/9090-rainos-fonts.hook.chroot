@@ -1,0 +1,27 @@
+#!/bin/sh
+# Chọn phông giao diện đẹp nhất có sẵn: Inter, sau đó Open Sans, sau đó Noto Sans.
+have() { fc-list 2>/dev/null | grep -qi "$1"; }
+UI="Noto Sans"
+have "Open Sans" && UI="Open Sans"
+have "Inter" && UI="Inter"
+MONO="Noto Sans Mono"
+have "JetBrains Mono" && MONO="JetBrains Mono"
+echo "Phong giao dien: $UI, phong mono: $MONO"
+
+XS=/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml
+WM=/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfwm4.xml
+GREETER=/etc/lightdm/lightdm-gtk-greeter.conf
+TERM_RC=/etc/xdg/xfce4/terminal/terminalrc
+
+[ -f "$XS" ] && sed -i "s|name=\"FontName\" type=\"string\" value=\"[^\"]*\"|name=\"FontName\" type=\"string\" value=\"$UI 10\"|; s|name=\"MonospaceFontName\" type=\"string\" value=\"[^\"]*\"|name=\"MonospaceFontName\" type=\"string\" value=\"$MONO 10\"|" "$XS"
+[ -f "$WM" ] && sed -i "s|name=\"title_font\" type=\"string\" value=\"[^\"]*\"|name=\"title_font\" type=\"string\" value=\"$UI Semi-Bold 10\"|" "$WM"
+[ -f "$GREETER" ] && sed -i "s|^font-name=.*|font-name=$UI 11|" "$GREETER"
+if [ -f "$TERM_RC" ]; then
+  if grep -q '^FontName=' "$TERM_RC"; then
+    sed -i "s|^FontName=.*|FontName=$MONO 11|" "$TERM_RC"
+  else
+    echo "FontName=$MONO 11" >> "$TERM_RC"
+  fi
+fi
+fc-cache -f >/dev/null 2>&1
+exit 0
