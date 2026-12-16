@@ -13,7 +13,7 @@ rm -rf "$T"
 
 THEME="$(ls /usr/share/themes 2>/dev/null | grep -i fluent | grep -i dark | head -1)"
 ICONS="$(ls /usr/share/icons 2>/dev/null | grep -i '^fluent' | grep -i dark | head -1)"
-echo "Fluent GTK: \${THEME:-khong co}; Fluent icon: \${ICONS:-khong co}"
+echo "Fluent GTK: ${THEME:-khong co}; Fluent icon: ${ICONS:-khong co}"
 
 XS=/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml
 WM=/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfwm4.xml
