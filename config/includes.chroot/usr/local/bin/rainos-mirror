@@ -21,40 +21,40 @@ fi
 (
   echo "# Đang đo tốc độ các máy chủ, vui lòng chờ..."
   i=0
-  for c in "\${CANDS[@]}"; do
-    url="\${c%%|*}"
+  for c in "${CANDS[@]}"; do
+    url="${c%%|*}"
     i=$((i + 1))
-    echo "# Đo: \${c#*|}"
+    echo "# Đo: ${c#*|}"
   done
 ) | zenity --progress --pulsate --auto-close --no-cancel --title="Rain OS - Máy chủ cập nhật" --text="Đang đo..." 2>/dev/null &
 PROG=$!
 
 RESULTS=()
-for c in "\${CANDS[@]}"; do
-  url="\${c%%|*}"; name="\${c#*|}"
+for c in "${CANDS[@]}"; do
+  url="${c%%|*}"; name="${c#*|}"
   t=$(curl -s -o /dev/null -m 6 -w '%{time_total} %{http_code}' "$url/dists/trixie/InRelease" 2>/dev/null)
-  code="\${t##* }"; sec="\${t%% *}"
+  code="${t##* }"; sec="${t%% *}"
   if [ "$code" = "200" ]; then
     RESULTS+=("$sec|$url|$name")
   fi
 done
 kill $PROG 2>/dev/null
 
-if [ \${#RESULTS[@]} -eq 0 ]; then
+if [ ${#RESULTS[@]} -eq 0 ]; then
   zenity --error --text="Không kết nối được máy chủ nào. Kiểm tra mạng rồi thử lại." 2>/dev/null
   exit 1
 fi
 
 ROWS=()
 while IFS='|' read -r sec url name; do
-  ROWS+=("$url" "$name" "\${sec} giây")
-done < <(printf '%s\n' "\${RESULTS[@]}" | sort -n)
+  ROWS+=("$url" "$name" "${sec} giây")
+done < <(printf '%s\n' "${RESULTS[@]}" | sort -n)
 
 PICK=$(zenity --list --title="Rain OS - Máy chủ cập nhật" \
   --text="Máy chủ nhanh nhất ở trên cùng. Chọn một máy chủ để dùng:" \
   --column=URL --column="Máy chủ" --column="Thời gian đáp ứng" --hide-column=1 --print-column=1 \
-  --width=520 --height=360 --ok-label="Áp dụng" --cancel-label="Hủy" "\${ROWS[@]}") || exit 0
+  --width=520 --height=360 --ok-label="Áp dụng" --cancel-label="Hủy" "${ROWS[@]}") || exit 0
 [ -z "$PICK" ] && exit 0
 
 xfce4-terminal --title="Rain OS Mirror" -x bash -c \
-  "sudo cp -n $SRC $SRC.rainos-backup; sudo sed -i -E 's|^URIs: https?://[^ ]*/debian/?\$|URIs: $PICK|' $SRC && echo 'Đã đổi máy chủ sang $PICK' && sudo apt update; echo; read -r -p 'Enter'"
+  "sudo cp -n $SRC $SRC.rainos-backup; sudo sed -i -E 's|^URIs: https?://[^ ]*/debian/?\\$|URIs: $PICK|' $SRC && echo 'Đã đổi máy chủ sang $PICK' && sudo apt update; echo; read -r -p 'Enter'"
