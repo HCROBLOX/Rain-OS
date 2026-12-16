@@ -5,7 +5,7 @@ if ! command -v powerprofilesctl >/dev/null 2>&1; then
   exit 1
 fi
 cur="$(powerprofilesctl get 2>/dev/null)"
-PICK=$(zenity --list --title="Rain OS - Năng lượng" --text="Chế độ hiện tại: \${cur:-không rõ}" \
+PICK=$(zenity --list --title="Rain OS - Năng lượng" --text="Chế độ hiện tại: ${cur:-không rõ}" \
   --column=ID --column="Chế độ" --hide-column=1 --print-column=1 --width=360 --height=280 \
   power-saver "Tiết kiệm pin" balanced "Cân bằng" performance "Hiệu năng cao" \
   --ok-label="Áp dụng" --cancel-label="Hủy") || exit 0
