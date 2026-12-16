@@ -1,0 +1,32 @@
+name: Check
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Phien ban dong nhat
+        run: bash tools/check_version.sh
+      - name: Cu phap Bash va Python
+        run: bash tools/check_syntax.sh
+      - name: Cau truc file (.desktop, JSON, script rainos-*)
+        run: python3 tools/check_files.py
+      - name: Bang mau (mau ngoai bang se bi chan)
+        run: python3 tools/check_palette.py --strict
+      - name: Kiem thu script (tests/)
+        run: |
+          for t in tests/test_*.sh; do bash "$t"; done
+      - name: ShellCheck (chi loi nang, chua chan merge)
+        # Chua chan: chua co lan chay nen tren ma hien co. Bo dong duoi khi da sach.
+        continue-on-error: true
+        run: |
+          files=""
+          for f in build.sh tools/*.sh config/hooks/normal/* config/includes.chroot/usr/local/bin/*; do
+            case "$(head -n 1 "$f")" in *python*) ;; *sh*) files="$files $f" ;; esac
+          done
+          shellcheck -S error $files
