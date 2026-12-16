@@ -3,7 +3,7 @@
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 
-VER="4.7.0"
+VER="6.3.1"
 # EDITION=full (mac dinh) hoac lite (bo Wine, LibreOffice, Thunderbird, VLC, game)
 EDITION="${EDITION:-full}"
 case "$EDITION" in full|lite) ;; *) echo "EDITION phai la full hoac lite"; exit 1 ;; esac
@@ -18,12 +18,31 @@ if [ -f /etc/apt/sources.list.d/debian.sources ]; then
 fi
 
 apt-get update
-apt-get install -y --no-install-recommends live-build ca-certificates git python3 python3-pil
+apt-get install -y --no-install-recommends live-build ca-certificates curl gnupg git python3 python3-pil
 
 chmod +x config/hooks/normal/*.hook.chroot
 
 # Sinh logo, icon, ảnh splash và ảnh nền mưa từ ảnh nền gốc
 python3 tools/make_assets.py .
+# Ảnh nền Aurora/Dusk và thanh chọn bo tròn của menu GRUB (giao diện 6.0)
+python3 tools/make_ui_assets.py .
+# Ảnh nền Bloom (kiểu Windows 11, bản tối và sáng) cho giao diện 6.1
+python3 tools/make_bloom.py .
+
+# Khóa công khai của kho Rain OS. Ưu tiên file có sẵn trong repo (xem docs/RELEASE.md),
+# không có thì thử tải từ kho. Lỗi thì bỏ qua: người dùng sẽ tải khóa khi bật kho.
+KR=config/includes.chroot/usr/share/keyrings/rainos.gpg
+if [ ! -s "$KR" ]; then
+  KURL="$(awk '/^URIs:/ {print $2; exit}' config/includes.chroot/etc/apt/sources.list.d/rainos.sources)"
+  mkdir -p "$(dirname "$KR")"
+  if curl -fsSL -m 20 "${KURL%/}/rainos.gpg" -o "$KR.tmp" 2>/dev/null && gpg --show-keys "$KR.tmp" >/dev/null 2>&1; then
+    mv "$KR.tmp" "$KR"
+    echo "Da dua khoa kho Rain OS vao ISO"
+  else
+    rm -f "$KR.tmp"
+    echo "Chua co khoa kho (kho chua ky): bo qua"
+  fi
+fi
 
 # Danh sách gói tùy chọn: chỉ giữ gói có thật trong Debian 13,
 # gói nào không tồn tại sẽ bị bỏ qua thay vì làm hỏng cả bản build.
@@ -101,6 +120,21 @@ EOT
   fi
 done
 
+# Tùy chọn, thử nghiệm: ghim gói theo snapshot.debian.org để build lặp lại được.
+# Dùng: SNAPSHOT=20261215T000000Z bash build.sh  (mặc định để trống = kho Debian hiện tại)
+SNAP_ARGS=()
+if [ -n "${SNAPSHOT:-}" ]; then
+  case "$SNAPSHOT" in
+    [0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]T[0-9][0-9][0-9][0-9][0-9][0-9]Z) ;;
+    *) echo "SNAPSHOT phai co dang YYYYMMDDTHHMMSSZ"; exit 1 ;;
+  esac
+  SNAP_URL="http://snapshot.debian.org/archive/debian/${SNAPSHOT}/"
+  echo "Ghim goi theo snapshot: $SNAP_URL"
+  SNAP_ARGS=(--mirror-bootstrap "$SNAP_URL" --mirror-chroot "$SNAP_URL" --mirror-binary "$SNAP_URL"
+             --parent-mirror-bootstrap "$SNAP_URL" --parent-mirror-chroot "$SNAP_URL" --parent-mirror-binary "$SNAP_URL"
+             --security false --apt-options "--yes -o Acquire::Check-Valid-Until=false")
+fi
+
 lb config \
   --distribution trixie \
   --architectures amd64 \
@@ -109,6 +143,7 @@ lb config \
   --iso-application "Rain OS" \
   --iso-volume "RAIN_OS" \
   --iso-publisher "Rain OS" \
+  "${SNAP_ARGS[@]}" \
   --bootappend-live "boot=live components quiet splash hostname=rainos username=rain locales=vi_VN.UTF-8 timezone=Asia/Ho_Chi_Minh keyboard-layouts=us"
 
 lb build
@@ -119,10 +154,11 @@ REPORT=build-report.txt
 check() {
   if [ -e "chroot/$1" ]; then echo "OK   $1" >> "$REPORT"; else echo "THIEU $1" >> "$REPORT"; fi
 }
-for f in usr/bin/firefox-esr usr/bin/calamares usr/bin/xfce4-session usr/sbin/lightdm \
-         usr/local/bin/rainos-center usr/local/bin/rainos-raincatch usr/local/bin/rainos-mirror \
-         usr/share/themes/Rain-Dark/index.theme usr/share/sounds/rainos/login.wav \
+for f in usr/bin/firefox-esr usr/bin/calamares usr/bin/startplasma-x11 usr/bin/sddm \
+         usr/local/bin/rainos-center usr/local/bin/rainos-quick usr/local/bin/rainos-weather usr/local/bin/rainos-raincatch usr/local/bin/rainos-mirror \
+         usr/share/plasma/look-and-feel/org.rainos.desktop/metadata.json usr/share/sounds/rainos/login.wav \
          usr/share/grub/themes/rainos/theme.txt usr/share/doc/rainos/windows-apps.txt \
+         usr/share/backgrounds/rainos/rain-bloom-dark.png usr/local/bin/rainos-search usr/local/bin/rainos-taskview usr/local/bin/rainos-winx usr/local/bin/rainos-widgets usr/local/bin/rainos-snap \
          usr/share/fonts/truetype/noto/NotoColorEmoji.ttf; do
   check "$f"
 done

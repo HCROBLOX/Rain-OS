@@ -56,5 +56,5 @@ PICK=$(zenity --list --title="Rain OS - Máy chủ cập nhật" \
   --width=520 --height=360 --ok-label="Áp dụng" --cancel-label="Hủy" "${ROWS[@]}") || exit 0
 [ -z "$PICK" ] && exit 0
 
-xfce4-terminal --title="Rain OS Mirror" -x bash -c \
+konsole -e bash -c \
   "sudo cp -n $SRC $SRC.rainos-backup; sudo sed -i -E 's|^URIs: https?://[^ ]*/debian/?\$|URIs: $PICK|' $SRC && echo 'Đã đổi máy chủ sang $PICK' && sudo apt update; echo; read -r -p 'Enter'"
