@@ -4,10 +4,10 @@ set -e
 if [ "$1" = "configure" ]; then
   VER="$(cat /usr/share/rainos/VERSION)"
   cat > /usr/lib/os-release <<EOF
-PRETTY_NAME="Rain OS \${VER}"
+PRETTY_NAME="Rain OS ${VER}"
 NAME="Rain OS"
-VERSION_ID="\${VER}"
-VERSION="\${VER} (Rain)"
+VERSION_ID="${VER}"
+VERSION="${VER} (Rain)"
 VERSION_CODENAME=trixie
 ID=rainos
 ID_LIKE=debian
@@ -16,7 +16,7 @@ SUPPORT_URL="https://github.com/HCROBLOX/Rain-OS/issues"
 BUG_REPORT_URL="https://github.com/HCROBLOX/Rain-OS/issues"
 EOF
   ln -sf /usr/lib/os-release /etc/os-release
-  printf 'Rain OS %s \n \l\n\n' "$VER" > /etc/issue
+  printf 'Rain OS %s \\n \\l\n\n' "$VER" > /etc/issue
   printf 'Rain OS %s\n' "$VER" > /etc/issue.net
 fi
 
