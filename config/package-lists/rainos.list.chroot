@@ -1,12 +1,11 @@
 xorg
-xfce4
-xfce4-terminal
-xfce4-goodies
-lightdm
-lightdm-gtk-greeter
+kde-plasma-desktop
+sddm
+dolphin
+konsole
+plasma-nm
 firefox-esr
 network-manager
-network-manager-gnome
 sudo
 nano
 git
@@ -32,3 +31,4 @@ python3-gi
 gir1.2-gtk-3.0
 python3-gi-cairo
 fonts-font-awesome
+gnupg

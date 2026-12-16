@@ -1,7 +1,7 @@
 #!/bin/sh
 # Đổi trình cài đặt Calamares sang thương hiệu Rain OS.
 # Mọi bước đều "mềm": lỗi thì bỏ qua, trình cài đặt vẫn chạy với giao diện gốc.
-VER="4.7.0"
+VER="6.3.1"
 SETTINGS=/etc/calamares/settings.conf
 
 SRC=""
@@ -49,12 +49,30 @@ import calamares.slideshow 1.0;
 
 Presentation {
     id: presentation
+    Timer { interval: 8000; running: true; repeat: true; onTriggered: presentation.goToNextSlide() }
 
     Slide {
-        Image {
-            source: "slide.png"
-            anchors.fill: parent
-            fillMode: Image.PreserveAspectCrop
+        Image { source: "slide.png"; anchors.fill: parent; fillMode: Image.PreserveAspectCrop }
+        Column {
+            anchors.centerIn: parent; spacing: 16; width: parent.width * 0.8
+            Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; color: "white"; font.pixelSize: 30; font.bold: true; text: "Chào mừng đến Rain OS" }
+            Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; color: "white"; font.pixelSize: 17; wrapMode: Text.WordWrap; text: "Đang cài đặt, bạn chờ một chút nhé." }
+        }
+    }
+    Slide {
+        Image { source: "slide.png"; anchors.fill: parent; fillMode: Image.PreserveAspectCrop }
+        Column {
+            anchors.centerIn: parent; spacing: 16; width: parent.width * 0.8
+            Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; color: "white"; font.pixelSize: 30; font.bold: true; text: "Quen thuộc như ở nhà" }
+            Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; color: "white"; font.pixelSize: 17; wrapMode: Text.WordWrap; text: "Menu Start ở giữa, chế độ sáng và tối, gõ tiếng Việt sẵn." }
+        }
+    }
+    Slide {
+        Image { source: "slide.png"; anchors.fill: parent; fillMode: Image.PreserveAspectCrop }
+        Column {
+            anchors.centerIn: parent; spacing: 16; width: parent.width * 0.8
+            Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; color: "white"; font.pixelSize: 30; font.bold: true; text: "Mọi công cụ ở một chỗ" }
+            Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; color: "white"; font.pixelSize: 17; wrapMode: Text.WordWrap; text: "Mở Trung tâm Rain để cập nhật, cài driver và thêm ứng dụng." }
         }
     }
 }
