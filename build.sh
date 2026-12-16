@@ -3,7 +3,7 @@
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 
-VER="4.4.1"
+VER="4.7.0"
 # EDITION=full (mac dinh) hoac lite (bo Wine, LibreOffice, Thunderbird, VLC, game)
 EDITION="${EDITION:-full}"
 case "$EDITION" in full|lite) ;; *) echo "EDITION phai la full hoac lite"; exit 1 ;; esac
@@ -68,6 +68,12 @@ label live-@FLAVOUR@-safe
 	initrd @INITRD@
 	append @APPEND_LIVE@ nomodeset
 
+label live-@FLAVOUR@-persist
+	menu label Rain OS (^luu du lieu USB)
+	linux @LINUX@
+	initrd @INITRD@
+	append @APPEND_LIVE@ persistence
+
 label live-@FLAVOUR@-toram
 	menu label Rain OS (chay trong ^RAM)
 	linux @LINUX@
@@ -79,6 +85,11 @@ EOT
 
 menuentry "Rain OS (do hoa an toan)" {
 	linux @LINUX@ @APPEND_LIVE@ nomodeset
+	initrd @INITRD@
+}
+
+menuentry "Rain OS (luu du lieu USB)" {
+	linux @LINUX@ @APPEND_LIVE@ persistence
 	initrd @INITRD@
 }
 
@@ -101,6 +112,23 @@ lb config \
   --bootappend-live "boot=live components quiet splash hostname=rainos username=rain locales=vi_VN.UTF-8 timezone=Asia/Ho_Chi_Minh keyboard-layouts=us"
 
 lb build
+
+# Kiem tra nhanh noi dung he thong vua dung, ghi vao build-report.txt
+REPORT=build-report.txt
+: > "$REPORT"
+check() {
+  if [ -e "chroot/$1" ]; then echo "OK   $1" >> "$REPORT"; else echo "THIEU $1" >> "$REPORT"; fi
+}
+for f in usr/bin/firefox-esr usr/bin/calamares usr/bin/xfce4-session usr/sbin/lightdm \
+         usr/local/bin/rainos-center usr/local/bin/rainos-raincatch usr/local/bin/rainos-mirror \
+         usr/share/themes/Rain-Dark/index.theme usr/share/sounds/rainos/login.wav \
+         usr/share/grub/themes/rainos/theme.txt usr/share/doc/rainos/windows-apps.txt \
+         usr/share/fonts/truetype/noto/NotoColorEmoji.ttf; do
+  check "$f"
+done
+if [ "$EDITION" = "full" ]; then check usr/bin/wine; fi
+echo "So goi da cai: $(chroot chroot dpkg -l 2>/dev/null | grep -c '^ii')" >> "$REPORT"
+cat "$REPORT"
 
 mv live-image-*.iso "RainOS-${VER}${SUFFIX}-amd64.iso"
 sha256sum "RainOS-${VER}${SUFFIX}-amd64.iso" > "RainOS-${VER}${SUFFIX}.sha256"
