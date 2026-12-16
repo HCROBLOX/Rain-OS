@@ -1,0 +1,12 @@
+[Wayland]
+InputMethod=/usr/share/applications/org.fcitx.Fcitx5.desktop
+
+[TabBox]
+LayoutName=thumbnail_grid
+
+[Effect-blur]
+BlurStrength=8
+NoiseStrength=3
+
+[ModifierOnlyShortcuts]
+Meta=org.kde.plasmashell,/PlasmaShell,org.kde.PlasmaShell,activateLauncherMenu

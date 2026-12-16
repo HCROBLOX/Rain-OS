@@ -1,0 +1,11 @@
+Package: rainos-branding
+Version: @VERSION@
+Section: misc
+Priority: optional
+Architecture: all
+Maintainer: Rain <noreply@users.noreply.github.com>
+Homepage: https://github.com/HCROBLOX/Rain-OS
+Description: Rain OS branding, logos and rain wallpapers
+ Logo, icons and the Rain wallpaper set for Rain OS.
+ Installing this package updates the branding of an installed Rain OS
+ without rebuilding the ISO.
