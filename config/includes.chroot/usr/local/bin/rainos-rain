@@ -1,0 +1,117 @@
+#!/usr/bin/python3
+# Màn hình mưa: toàn màn hình, giọt mưa rơi. Bấm phím hoặc click để thoát.
+import random
+import sys
+import time
+
+
+class Rain:
+    def __init__(self, w, h, count=220, seed=None):
+        self.w, self.h = w, h
+        self.rnd = random.Random(seed)
+        self.drops = [self._new(True) for _ in range(count)]
+        self.ripples = []
+
+    def _new(self, anywhere=False):
+        r = self.rnd
+        return {
+            "x": r.uniform(0, self.w),
+            "y": r.uniform(-self.h, self.h) if anywhere else r.uniform(-120, 0),
+            "v": r.uniform(500, 1000),
+            "len": r.uniform(14, 42),
+            "a": r.uniform(0.25, 0.8),
+        }
+
+    def update(self, dt):
+        for i, d in enumerate(self.drops):
+            d["y"] += d["v"] * dt
+            d["x"] -= d["v"] * dt * 0.12
+            if d["y"] > self.h:
+                if self.rnd.random() < 0.35:
+                    self.ripples.append([d["x"], self.h - self.rnd.uniform(0, 80), 0.0])
+                self.drops[i] = self._new()
+        for rp in self.ripples:
+            rp[2] += dt
+        self.ripples = [rp for rp in self.ripples if rp[2] < 0.9]
+
+
+def main():
+    try:
+        import gi
+        gi.require_version("Gtk", "3.0")
+        from gi.repository import Gdk, GLib, Gtk
+    except Exception:
+        return 3
+
+    win = Gtk.Window()
+    win.set_decorated(False)
+    win.fullscreen()
+    win.set_keep_above(True)
+    area = Gtk.DrawingArea()
+    win.add(area)
+    state = {"rain": None, "last": time.time(), "start": time.time()}
+
+    def draw(widget, cr):
+        w = widget.get_allocated_width()
+        h = widget.get_allocated_height()
+        if state["rain"] is None or (state["rain"].w, state["rain"].h) != (w, h):
+            state["rain"] = Rain(w, h)
+        rain = state["rain"]
+        cr.set_source_rgb(0.02, 0.05, 0.12)
+        cr.paint()
+        cr.set_line_width(1.4)
+        for d in rain.drops:
+            cr.set_source_rgba(0.45, 0.7, 1.0, d["a"])
+            cr.move_to(d["x"], d["y"])
+            cr.line_to(d["x"] + d["len"] * 0.12, d["y"] - d["len"])
+            cr.stroke()
+        for x, y, age in rain.ripples:
+            cr.set_source_rgba(0.5, 0.75, 1.0, max(0.0, 0.5 - age * 0.55))
+            cr.save()
+            cr.translate(x, y)
+            cr.scale(1.0, 0.35)
+            cr.arc(0, 0, 4 + age * 46, 0, 6.2832)
+            cr.restore()
+            cr.stroke()
+        cr.set_source_rgba(0.6, 0.8, 1.0, 0.55)
+        cr.select_font_face("Sans")
+        cr.set_font_size(22)
+        cr.move_to(28, h - 28)
+        cr.show_text("Rain OS")
+        return False
+
+    def tick():
+        now = time.time()
+        dt = min(0.1, now - state["last"])
+        state["last"] = now
+        if state["rain"]:
+            state["rain"].update(dt)
+        area.queue_draw()
+        return True
+
+    def quit_now(*_):
+        Gtk.main_quit()
+        return True
+
+    def motion(*_):
+        if time.time() - state["start"] > 1.0:
+            Gtk.main_quit()
+        return False
+
+    area.connect("draw", draw)
+    win.add_events(Gdk.EventMask.KEY_PRESS_MASK | Gdk.EventMask.BUTTON_PRESS_MASK |
+                   Gdk.EventMask.POINTER_MOTION_MASK)
+    win.connect("key-press-event", quit_now)
+    win.connect("button-press-event", quit_now)
+    win.connect("motion-notify-event", motion)
+    win.connect("destroy", Gtk.main_quit)
+    GLib.timeout_add(33, tick)
+    win.show_all()
+    blank = Gdk.Cursor.new_for_display(Gdk.Display.get_default(), Gdk.CursorType.BLANK_CURSOR)
+    win.get_window().set_cursor(blank)
+    Gtk.main()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
