@@ -1,0 +1,16 @@
+# Danh sách file có ghi số phiên bản. set_version.sh sửa, check_version.sh kiểm tra.
+# CHANGELOG.md không nằm đây: ghi mục mới ở đầu file bằng tay.
+VERSION
+build.sh
+.github/workflows/build.yml
+.github/workflows/pages.yml
+config/hooks/normal/9000-rainos.hook.chroot
+config/hooks/normal/9040-rainos-calamares.hook.chroot
+config/includes.chroot/usr/local/bin/rainos-center
+config/includes.chroot/usr/local/bin/rainos-welcome
+config/includes.chroot/usr/share/plasma/look-and-feel/org.rainos.desktop/metadata.json
+config/includes.chroot/usr/share/plasma/plasmoids/org.rainos.lunar/metadata.json
+config/includes.chroot/usr/share/plasma/plasmoids/org.rainos.weather/metadata.json
+README.md
+site/index.html
+docs/RELEASE.md
