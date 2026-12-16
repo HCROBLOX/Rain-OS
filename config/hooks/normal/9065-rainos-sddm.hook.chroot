@@ -1,0 +1,7 @@
+#!/bin/sh
+# Bật SDDM và chọn phiên lúc khởi động
+chmod +x /usr/local/bin/rainos-session-select /usr/local/bin/rainos-live-account
+systemctl enable sddm >/dev/null 2>&1 || true
+systemctl enable rainos-session >/dev/null 2>&1 || true
+systemctl enable rainos-live-account >/dev/null 2>&1 || true
+exit 0
