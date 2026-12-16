@@ -6,5 +6,6 @@
     <property name="title_font" type="string" value="Noto Sans Bold 10"/>
     <property name="title_alignment" type="string" value="center"/>
     <property name="button_layout" type="string" value="O|HMC"/>
+    <property name="use_compositing" type="bool" value="false"/>
   </property>
 </channel>
