@@ -7,6 +7,7 @@ on:
     paths:
       - "site/**"
       - "packaging/**"
+      - "config/includes.chroot/usr/**"
       - ".github/workflows/pages.yml"
 
 permissions:
@@ -35,11 +36,12 @@ jobs:
 
       - name: Build rainos-branding package
         run: |
-          VER=4.7.0
+          VER=6.3.1
           PKG=pkg/rainos-branding
           mkdir -p "$PKG/DEBIAN" "$PKG/usr/share"
           cp -r config/includes.chroot/usr/share/rainos "$PKG/usr/share/"
-          mkdir -p "$PKG/usr/share/backgrounds"
+          mkdir -p "$PKG/usr/share/backgrounds" "$PKG/usr/share/plasma"
+          cp -r config/includes.chroot/usr/share/plasma/plasmoids "$PKG/usr/share/plasma/"
           cp -r config/includes.chroot/usr/share/backgrounds/rainos "$PKG/usr/share/backgrounds/"
           cp config/includes.chroot/usr/share/backgrounds/rainos.png "$PKG/usr/share/backgrounds/"
           sed "s/@VERSION@/$VER/" packaging/rainos-branding/control > "$PKG/DEBIAN/control"
@@ -47,7 +49,7 @@ jobs:
 
       - name: Build rainos-release package
         run: |
-          VER=4.7.0
+          VER=6.3.1
           PKG=pkg/rainos-release
           mkdir -p "$PKG/DEBIAN" "$PKG/usr/share/rainos"
           echo "$VER" > "$PKG/usr/share/rainos/VERSION"
@@ -58,7 +60,7 @@ jobs:
 
       - name: Build rainos-tools package
         run: |
-          VER=4.7.0
+          VER=6.3.1
           PKG=pkg/rainos-tools
           mkdir -p "$PKG/DEBIAN" "$PKG/usr/local"
           cp -r config/includes.chroot/usr/local/bin "$PKG/usr/local/"
@@ -85,7 +87,7 @@ jobs:
             gpg --batch --yes --armor --export "$KEYID" > rainos.asc
             echo "Da ky kho bang khoa $KEYID"
           else
-            echo "Khong co khoa GPG, kho de o che do Trusted: yes"
+            echo "::warning::Khong co khoa GPG: kho CHUA KY, rainos-repo se khong bat duoc kho nay tren may nguoi dung (xem docs/RELEASE.md)"
           fi
           ls -la
         env:

@@ -8,9 +8,9 @@
 ## Thử trên máy ảo (VirtualBox)
 
 1. Tạo máy mới, loại Linux, Debian 64-bit.
-2. Cấp từ 4 GB RAM, 30 GB ổ đĩa, bật EFI.
+2. Cấp từ 4 GB RAM, 30 GB ổ đĩa, bật EFI. Bản đầy đủ dùng KDE Plasma 6 nên cần nhiều RAM hơn trước.
 3. Gắn file ISO vào ổ CD ảo và khởi động.
-4. Tài khoản live: rain, mật khẩu live.
+4. Phiên live vào thẳng desktop, không hỏi tài khoản hay mật khẩu. Bản cài vào ổ cứng dùng tên và mật khẩu bạn đặt trong trình cài đặt.
 
 Nếu lag, tắt hiệu ứng trong Trung tâm Rain (mục Hiệu ứng đồ họa) hoặc chọn bản lite.
 
@@ -46,6 +46,8 @@ Nếu máy bật Secure Boot và USB không khởi động được, hãy tắt 
 Mở Trung tâm Rain, chọn "Máy chủ cập nhật". Công cụ đo thời gian đáp ứng của vài máy chủ (có máy chủ ở Việt Nam, Singapore, Nhật Bản) và để bạn chọn máy chủ nhanh nhất. Bản gốc được lưu thành debian.sources.rainos-backup.
 
 ## Câu hỏi thường gặp
+
+Gặp sự cố khác (màn hình đen, kho cập nhật, điểm khôi phục, Secure Boot): xem docs/TROUBLESHOOTING.md.
 
 Không thấy Firefox: mở terminal và chạy "which firefox-esr", rồi báo lỗi kèm kết quả.
 
