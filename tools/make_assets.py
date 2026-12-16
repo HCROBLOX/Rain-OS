@@ -162,3 +162,47 @@ d.convert("RGB").save(os.path.join(out_dir, "rain-minimal.png"), optimize=True)
 
 for f in sorted(os.listdir(out_dir)):
     print(f, os.path.getsize(os.path.join(out_dir, f)))
+
+
+# Âm thanh đăng nhập: ba giọt mưa rơi
+import math
+import struct
+import wave
+
+sound_dir = os.path.join(ROOT, "config/includes.chroot/usr/share/sounds/rainos")
+os.makedirs(sound_dir, exist_ok=True)
+RATE = 44100
+total = int(RATE * 1.8)
+samples = [0.0] * total
+
+
+def add_drop(start, freq, gain):
+    first = int(start * RATE)
+    for i in range(int(RATE * 0.5)):
+        idx = first + i
+        if idx >= total:
+            break
+        tt = i / RATE
+        env = math.exp(-tt * 9.0) * min(1.0, tt * 400.0)
+        samples[idx] += gain * env * (
+            math.sin(2 * math.pi * freq * tt) + 0.35 * math.sin(2 * math.pi * freq * 2 * tt)
+        )
+
+
+add_drop(0.00, 880.0, 0.30)
+add_drop(0.28, 1174.7, 0.26)
+add_drop(0.58, 1568.0, 0.22)
+
+# vang nhe
+echo = samples[:]
+delay = int(RATE * 0.17)
+for i in range(delay, total):
+    echo[i] += samples[i - delay] * 0.28
+
+peak = max(1e-9, max(abs(x) for x in echo))
+with wave.open(os.path.join(sound_dir, "login.wav"), "wb") as w:
+    w.setnchannels(1)
+    w.setsampwidth(2)
+    w.setframerate(RATE)
+    w.writeframes(b"".join(struct.pack("<h", int(x / peak * 0.8 * 32767)) for x in echo))
+print("login.wav", os.path.getsize(os.path.join(sound_dir, "login.wav")))
