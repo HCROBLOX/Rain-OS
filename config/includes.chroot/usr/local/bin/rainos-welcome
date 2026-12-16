@@ -1,6 +1,6 @@
 #!/bin/bash
 # Màn hình chào Rain OS
-VER="4.7.0"
+VER="6.3.1"
 MARK="$HOME/.config/rainos-welcome-done"
 
 LIVE=0
@@ -26,7 +26,7 @@ if command -v python3 >/dev/null 2>&1 && [ -x /usr/local/bin/rainos-center ]; th
 fi
 
 run_term() {
-  xfce4-terminal --title="Rain OS" -x bash -c "$1; echo; read -r -p '$(t 'Nhấn Enter để đóng' 'Press Enter to close')'" &
+  konsole -e bash -c "$1; echo; read -r -p '$(t 'Nhấn Enter để đóng' 'Press Enter to close')'" &
 }
 
 while true; do
@@ -58,14 +58,14 @@ while true; do
   case "$CHOICE" in
     install)  /usr/local/bin/rainos-install & ;;
     update)   /usr/local/bin/rainos-update & ;;
-    store)    gnome-software & ;;
+    store)    plasma-discover & ;;
     drivers)  /usr/local/bin/rainos-drivers & ;;
     firewall) gufw & ;;
     backup)   timeshift-launcher & ;;
     language) /usr/local/bin/rainos-language & ;;
     wallpaper) /usr/local/bin/rainos-wallpaper-picker & ;;
     repo)     /usr/local/bin/rainos-repo & ;;
-    settings) xfce4-settings-manager & ;;
+    settings) systemsettings & ;;
     web)      xdg-open "https://github.com/HCROBLOX/Rain-OS" & ;;
   esac
 done
@@ -78,4 +78,3 @@ else
   mkdir -p "$HOME/.config"
   touch "$MARK"
 fi
-

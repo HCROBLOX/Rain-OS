@@ -2,18 +2,9 @@
 # Mỗi dòng một gói.
 
 # Giao diện kiểu Mint / Ubuntu
-xfce4-whiskermenu-plugin
-xfce4-pulseaudio-plugin
-xfce4-power-manager-plugins
-xfce4-notifyd
-arc-theme
 papirus-icon-theme
 fonts-liberation
 fonts-dejavu
-thunar-archive-plugin
-xarchiver
-policykit-1-gnome
-lxpolkit
 
 # Thông báo cập nhật, tự nhận driver
 yad
@@ -22,17 +13,13 @@ pciutils
 
 # Âm thanh, bluetooth, in ấn, quét
 pipewire-audio
-pavucontrol
-blueman
 bluez
 cups
-system-config-printer
 printer-driver-gutenprint
 printer-driver-all
 hplip
 sane-utils
 simple-scan
-network-manager-openvpn-gnome
 
 # Ổ đĩa, USB, điện thoại
 gvfs-backends
@@ -41,7 +28,6 @@ ntfs-3g
 exfatprogs
 dosfstools
 udisks2
-gnome-disk-utility
 gparted
 
 # Gõ tiếng Việt và ngôn ngữ
@@ -55,13 +41,9 @@ plymouth-label
 libreoffice-writer
 libreoffice-calc
 libreoffice-impress
-libreoffice-gtk3
 thunderbird
 vlc
-evince
-mousepad
 transmission-gtk
-gnome-calculator
 ffmpeg
 gstreamer1.0-libav
 gstreamer1.0-plugins-good
@@ -69,8 +51,6 @@ gstreamer1.0-plugins-bad
 gstreamer1.0-plugins-ugly
 
 # Cửa hàng ứng dụng, Flatpak, quản lý gói
-gnome-software
-gnome-software-plugin-flatpak
 flatpak
 packagekit
 synaptic
@@ -122,9 +102,6 @@ cabextract
 fonts-roboto
 fonts-open-sans
 fonts-inter
-xfce4-taskmanager
-xfce4-screenshooter
-xfce4-genmon-plugin
 pulseaudio-utils
 spice-vdagent
 qemu-guest-agent
@@ -150,10 +127,52 @@ fcitx5-config-qt
 power-profiles-daemon
 btrfs-progs
 mokutil
-xautolock
-curl
 sassc
-gtk2-engines-murrine
-gnome-themes-extra
 librsvg2-common
 fonts-jetbrains-mono
+
+# KDE Plasma 6 (giao diện chính từ 5.0.0)
+sddm-theme-breeze
+kde-config-sddm
+plasma-pa
+kscreen
+powerdevil
+bluedevil
+kwin-x11
+plasma-discover
+plasma-discover-backend-flatpak
+plasma-systemmonitor
+plasma-browser-integration
+kdeplasma-addons
+kde-config-gtk-style
+breeze-gtk-theme
+xdg-desktop-portal-kde
+xdg-desktop-portal-gtk
+polkit-kde-agent-1
+spectacle
+ark
+okular
+gwenview
+kate
+kcalc
+print-manager
+partitionmanager
+network-manager-openvpn
+pavucontrol-qt
+libreoffice-plasma
+fcitx5-frontend-qt5
+fcitx5-frontend-qt6
+kde-config-fcitx5
+libglib2.0-bin
+
+# Rain OS 5.1
+qt-style-kvantum
+qt6-style-kvantum
+kwin-wayland
+xwayland
+qml6-module-org-kde-plasma-plasma5support
+
+# Con trỏ kiểu Windows (kiểu giao diện Windows 11), thiếu thì dùng Breeze
+bibata-cursor-theme
+rfkill
+wireplumber

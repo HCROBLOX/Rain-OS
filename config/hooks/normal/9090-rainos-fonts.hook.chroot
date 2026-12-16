@@ -8,20 +8,54 @@ MONO="Noto Sans Mono"
 have "JetBrains Mono" && MONO="JetBrains Mono"
 echo "Phong giao dien: $UI, phong mono: $MONO"
 
-XS=/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml
-WM=/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfwm4.xml
-GREETER=/etc/lightdm/lightdm-gtk-greeter.conf
-TERM_RC=/etc/xdg/xfce4/terminal/terminalrc
+# Định dạng phông Qt 6: họ,cỡ,-1,5,độ đậm,0,0,0,0,0,0,0,0,0,0,1
+qf() { printf '%s,%s,-1,5,%s,0,0,0,0,0,0,0,0,0,0,1' "$1" "$2" "$3"; }
+mkdir -p /etc/xdg
+# Gộp vào kdeglobals sẵn có (hook 9060 đã đặt màu, biểu tượng, kiểu widget), không ghi đè cả file.
+if command -v kwriteconfig6 >/dev/null 2>&1; then
+  kw() { kwriteconfig6 --file /etc/xdg/kdeglobals --group "$1" --key "$2" "$3"; }
+  kw General font "$(qf "$UI" 10 400)"
+  kw General menuFont "$(qf "$UI" 10 400)"
+  kw General toolBarFont "$(qf "$UI" 10 400)"
+  kw General smallestReadableFont "$(qf "$UI" 8 400)"
+  kw General fixed "$(qf "$MONO" 10 400)"
+  kw WM activeFont "$(qf "$UI" 10 600)"
+  kw KDE LookAndFeelPackage org.rainos.desktop
+  # Giống Windows: nhấp đúp để mở tệp và thư mục (KDE mặc định là nhấp một lần)
+  kw KDE SingleClick false
+else
+  cat > /etc/xdg/kdeglobals <<EOT
+[General]
+font=$(qf "$UI" 10 400)
+menuFont=$(qf "$UI" 10 400)
+toolBarFont=$(qf "$UI" 10 400)
+smallestReadableFont=$(qf "$UI" 8 400)
+fixed=$(qf "$MONO" 10 400)
 
-[ -f "$XS" ] && sed -i "s|name=\"FontName\" type=\"string\" value=\"[^\"]*\"|name=\"FontName\" type=\"string\" value=\"$UI 10\"|; s|name=\"MonospaceFontName\" type=\"string\" value=\"[^\"]*\"|name=\"MonospaceFontName\" type=\"string\" value=\"$MONO 10\"|" "$XS"
-[ -f "$WM" ] && sed -i "s|name=\"title_font\" type=\"string\" value=\"[^\"]*\"|name=\"title_font\" type=\"string\" value=\"$UI Semi-Bold 10\"|" "$WM"
-[ -f "$GREETER" ] && sed -i "s|^font-name=.*|font-name=$UI 11|" "$GREETER"
-if [ -f "$TERM_RC" ]; then
-  if grep -q '^FontName=' "$TERM_RC"; then
-    sed -i "s|^FontName=.*|FontName=$MONO 11|" "$TERM_RC"
-  else
-    echo "FontName=$MONO 11" >> "$TERM_RC"
-  fi
+[WM]
+activeFont=$(qf "$UI" 10 600)
+
+[KDE]
+LookAndFeelPackage=org.rainos.desktop
+SingleClick=false
+EOT
 fi
+[General]
+font=$(qf "$UI" 10 400)
+menuFont=$(qf "$UI" 10 400)
+toolBarFont=$(qf "$UI" 10 400)
+smallestReadableFont=$(qf "$UI" 8 400)
+fixed=$(qf "$MONO" 10 400)
+
+[WM]
+activeFont=$(qf "$UI" 10 600)
+
+[KDE]
+LookAndFeelPackage=org.rainos.desktop
+EOT
+
+[ -f /etc/sddm.conf.d/rainos.conf ] && sed -i "s|^Font=.*|Font=$UI,11|" /etc/sddm.conf.d/rainos.conf
+P=/usr/share/konsole/RainOS.profile
+[ -f "$P" ] && sed -i "s|^Font=.*|Font=$(qf "$MONO" 11 400)|" "$P"
 fc-cache -f >/dev/null 2>&1
 exit 0

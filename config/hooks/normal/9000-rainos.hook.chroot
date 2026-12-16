@@ -1,5 +1,5 @@
 #!/bin/sh
-VER="4.7.0"
+VER="6.3.1"
 
 # --- Tên hệ điều hành ---
 # Chuyển hướng os-release gốc của Debian để các bản cập nhật base-files không ghi đè tên Rain OS
@@ -67,6 +67,11 @@ export GTK_IM_MODULE=fcitx
 export QT_IM_MODULE=fcitx
 export XMODIFIERS=@im=fcitx
 EOF
+
+# Có khóa công khai thì bắt apt kiểm tra chữ ký của kho Rain OS
+if [ -f /usr/share/keyrings/rainos.gpg ]; then
+  sed -i 's|^Trusted: yes|Signed-By: /usr/share/keyrings/rainos.gpg|' /etc/apt/sources.list.d/rainos.sources
+fi
 
 chmod +x /usr/local/bin/rainos-* 2>/dev/null
 exit 0

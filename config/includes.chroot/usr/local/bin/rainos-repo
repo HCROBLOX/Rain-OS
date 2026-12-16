@@ -1,22 +1,49 @@
 #!/bin/bash
-# Bật hoặc tắt kho cập nhật riêng của Rain OS
+# Bật hoặc tắt kho cập nhật riêng của Rain OS.
+# Kho phải được ký GPG: không có khóa ký thì không bật (apt sẽ không tin kho không ký).
 F=/etc/apt/sources.list.d/rainos.sources
+KEY=/usr/share/keyrings/rainos.gpg
 if [ ! -f "$F" ]; then
   zenity --error --title="Rain OS" --text="Không tìm thấy $F"
   exit 1
 fi
 
 if grep -q '^Enabled: no' "$F"; then
-  if zenity --question --title="Rain OS" \
-    --text="Bật kho cập nhật Rain OS?\nKho này do Rain cung cấp, chưa có chữ ký GPG. Chỉ bật nếu bạn tin tưởng." \
-    --ok-label="Bật" --cancel-label="Hủy"; then
-    xfce4-terminal --title="Rain OS Repo" -x bash -c \
-      "sudo sed -i 's/^Enabled: no/Enabled: yes/' $F && sudo apt update; echo; read -r -p 'Enter'"
+  if ! zenity --question --title="Rain OS" \
+    --text="Bật kho cập nhật Rain OS?\nKho này do Rain cung cấp. Chỉ bật nếu bạn tin tưởng." \
+    --ok-label="Tiếp tục" --cancel-label="Hủy"; then
+    exit 0
   fi
+  TMP=""
+  if [ ! -s "$KEY" ]; then
+    URL="$(awk '/^URIs:/ {print $2; exit}' "$F")"
+    TMP="$(mktemp)"
+    if ! curl -fsSL -m 20 "${URL%/}/rainos.gpg" -o "$TMP" 2>/dev/null || [ ! -s "$TMP" ]; then
+      rm -f "$TMP"
+      zenity --error --title="Rain OS" \
+        --text="Không tải được khóa ký của kho.\nKho có thể chưa được ký hoặc máy chưa có mạng, nên Rain OS không bật kho."
+      exit 1
+    fi
+    FPR="$(gpg --show-keys --with-colons "$TMP" 2>/dev/null | awk -F: '/^fpr/ {print $10; exit}')"
+    if [ -z "$FPR" ]; then
+      rm -f "$TMP"
+      zenity --error --title="Rain OS" --text="File khóa tải về không hợp lệ, không bật kho."
+      exit 1
+    fi
+    SHOWN="$(echo "$FPR" | sed 's/.\{4\}/& /g')"
+    if ! zenity --question --title="Rain OS - Khóa ký của kho" \
+      --text="Dấu vân tay của khóa:\n\n$SHOWN\n\nChỉ chấp nhận nếu trùng với dấu vân tay công bố chính thức trên trang GitHub của Rain OS (xem mục Bảo mật trong README)." \
+      --ok-label="Trùng, tin khóa này" --cancel-label="Hủy"; then
+      rm -f "$TMP"
+      exit 0
+    fi
+  fi
+  konsole -e bash -c \
+    "{ [ -z '$TMP' ] || sudo install -D -m 644 '$TMP' '$KEY'; } && sudo sed -i 's/^Enabled: no/Enabled: yes/' '$F' && sudo apt update; [ -z '$TMP' ] || rm -f '$TMP'; echo; read -r -p 'Enter'"
 else
   if zenity --question --title="Rain OS" --text="Tắt kho cập nhật Rain OS?" \
     --ok-label="Tắt" --cancel-label="Hủy"; then
-    xfce4-terminal --title="Rain OS Repo" -x bash -c \
-      "sudo sed -i 's/^Enabled: yes/Enabled: no/' $F && sudo apt update; echo; read -r -p 'Enter'"
+    konsole -e bash -c \
+      "sudo sed -i 's/^Enabled: yes/Enabled: no/' '$F' && sudo apt update; echo; read -r -p 'Enter'"
   fi
 fi

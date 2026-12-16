@@ -1,12 +1,44 @@
-Window.SetBackgroundTopColor(0.01, 0.02, 0.05);
-Window.SetBackgroundBottomColor(0.0, 0.05, 0.15);
+# Rain OS 6.0: nền xanh đêm chuyển sắc, logo hiện dần ở giữa, vòng chấm xoay
+Window.SetBackgroundTopColor(0.012, 0.031, 0.078);
+Window.SetBackgroundBottomColor(0.027, 0.086, 0.188);
 
-logo.image = Image("logo.png");
-ratio = Math.Min(1.0, Window.GetWidth() * 0.45 / logo.image.GetWidth());
-logo.scaled = logo.image.Scale(logo.image.GetWidth() * ratio, logo.image.GetHeight() * ratio);
-logo.sprite = Sprite(logo.scaled);
-logo.sprite.SetX(Window.GetX() + (Window.GetWidth() - logo.scaled.GetWidth()) / 2);
-logo.sprite.SetY(Window.GetY() + (Window.GetHeight() - logo.scaled.GetHeight()) / 2);
+W = Window.GetWidth();
+H = Window.GetHeight();
+image = Image("logo.png");
+ratio = Math.Min(1.0, W * 0.25 / image.GetWidth());
+logo.image = image.Scale(image.GetWidth() * ratio, image.GetHeight() * ratio);
+logo.sprite = Sprite(logo.image);
+logo.sprite.SetX(Window.GetX() + (W - logo.image.GetWidth()) / 2);
+logo.sprite.SetY(Window.GetY() + H * 0.4 - logo.image.GetHeight() / 2);
+logo.sprite.SetOpacity(0);
+
+size = Math.Max(6, Math.Int(H / 160));
+dot = Image("dot.png").Scale(size, size);
+radius = size * 3.2;
+cx = Window.GetX() + W / 2 - size / 2;
+cy = Window.GetY() + H * 0.72;
+for (i = 0; i < 5; i++)
+    dots[i] = Sprite(dot);
+
+frame = 0;
+fun refresh_callback() {
+    # logo hiện dần trong khoảng 1 giây
+    fade = frame / 50;
+    if (fade > 1) fade = 1;
+    logo.sprite.SetOpacity(fade);
+    for (i = 0; i < 5; i++) {
+        dots[i].SetOpacity(fade);
+        t = (frame - i * 9) / 150;
+        t = t - Math.Int(t);
+        if (t < 0) t = t + 1;
+        # chậm ở trên, nhanh ở dưới
+        a = 2 * Math.Pi * t - 0.75 * Math.Sin(2 * Math.Pi * t);
+        dots[i].SetX(cx + radius * Math.Sin(a));
+        dots[i].SetY(cy - radius * Math.Cos(a));
+    }
+    frame++;
+}
+Plymouth.SetRefreshFunction(refresh_callback);
 
 fun display_password_callback(prompt, bullets) {
     stars = "";
