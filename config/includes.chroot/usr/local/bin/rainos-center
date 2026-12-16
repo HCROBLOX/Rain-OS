@@ -13,7 +13,7 @@ try:
 except Exception:
     sys.exit(3)
 
-VER = "4.4.1"
+VER = "4.7.0"
 HOME = os.path.expanduser("~")
 MARK = os.path.join(HOME, ".config", "rainos-welcome-done")
 WELCOME = "--welcome" in sys.argv
@@ -69,8 +69,16 @@ SECTIONS = [
              "Ngôn ngữ và bàn phím", "Language and keyboard", BIN + "rainos-language", None),
             ("wallpaper", "f03e", "Ảnh nền mưa", "Rain wallpapers",
              "Chọn ảnh nền", "Pick a wallpaper", BIN + "rainos-wallpaper-picker", None),
+            ("tour", "f277", "Tham quan", "Quick tour",
+             "5 bước làm quen Rain OS", "5 steps to get to know Rain OS", BIN + "rainos-tour", None),
+            ("mirror", "f0ac", "Máy chủ cập nhật", "Update mirror",
+             "Chọn máy chủ tải nhanh nhất", "Pick the fastest download server", BIN + "rainos-mirror", None),
+            ("power", "f240", "Năng lượng", "Power",
+             "Tiết kiệm pin hay hiệu năng", "Battery saver or performance", BIN + "rainos-power", None),
             ("typing", "f11c", "Kiểu gõ", "Typing method",
              "Telex, VNI cho Unikey", "Telex or VNI for Unikey", "fcitx5-configtool", None),
+            ("layout", "f2d0", "Kiểu giao diện", "Desktop style",
+             "Windows 11 hoặc cổ điển", "Windows 11 or classic", BIN + "rainos-layout", None),
             ("effects", "f0d0", "Hiệu ứng đồ họa", "Visual effects",
              "Bật tắt hiệu ứng, nhẹ hay đẹp", "Toggle effects, light or pretty", BIN + "rainos-effects", None),
             ("settings", "f013", "Cài đặt", "Settings",
@@ -83,6 +91,8 @@ SECTIONS = [
         [
             ("raincatch", "f043", "Rain Catch", "Rain Catch",
              "Hứng giọt mưa", "Catch the raindrops", BIN + "rainos-raincatch", None),
+            ("rainscreen", "f0e9", "Màn hình mưa", "Rain screen",
+             "Mưa rơi toàn màn hình", "Fullscreen rain", BIN + "rainos-rain", None),
             ("mines", "f1e2", "Dò mìn", "Minesweeper",
              "Game dò mìn", "Classic mines", "gnome-mines", None),
             ("sudoku", "f00a", "Sudoku", "Sudoku",
@@ -105,6 +115,8 @@ SECTIONS = [
              "Quản lý ứng dụng Windows", "Manage Windows apps", BIN + "rainos-flatpak com.usebottles.bottles Bottles", None),
             ("steam", "f1b6", "Steam", "Steam",
              "Chơi game", "Play games", BIN + "rainos-flatpak com.valvesoftware.Steam Steam", None),
+            ("winapps", "f0f6", "Phần mềm Windows", "Windows software",
+             "Gợi ý phần mềm và cách chạy", "Software tips and how to run it", "xdg-open /usr/share/doc/rainos/windows-apps.txt", None),
             ("store", "f290", "Cửa hàng ứng dụng", "App store",
              "Cài thêm phần mềm", "Install more software", "gnome-software", None),
         ],
@@ -117,6 +129,8 @@ SECTIONS = [
              "Mở GParted", "Open GParted", "gparted-pkexec || pkexec gparted", None),
             ("firewall", "f132", "Tường lửa", "Firewall",
              "Bật tắt tường lửa", "Turn the firewall on or off", "gufw", None),
+            ("snapshot", "f1da", "Điểm khôi phục", "Restore point",
+             "Tạo trước khi cập nhật lớn", "Create before big updates", BIN + "rainos-snapshot", None),
             ("backup", "f1da", "Sao lưu", "Backup",
              "Timeshift", "Timeshift", "timeshift-launcher", None),
             ("repo", "f1c0", "Kho cập nhật Rain", "Rain update source",
@@ -141,21 +155,23 @@ SECTIONS = [
 
 CSS = b"""
 window { background-color: #050a14; }
-.rain-title { color: #ffffff; font-size: 22px; font-weight: bold; }
+.rain-title { color: #ffffff; font-size: 26px; font-weight: 800; }
 .rain-sub { color: #8aa3c8; font-size: 13px; }
 .rain-section { color: #4db8ff; font-size: 13px; font-weight: bold; }
 button.tile {
   background-color: #0b1426; background-image: none;
-  border: 1px solid #1c2c4a; border-radius: 12px;
-  padding: 12px; color: #d6e6ff; box-shadow: none;
+  border: 1px solid #1c2c4a; border-radius: 16px;
+  padding: 14px; color: #d6e6ff; box-shadow: none;
+  transition: all 150ms ease-in-out;
 }
-button.tile:hover { border-color: #4db8ff; background-color: #0f1d36; }
+button.tile:hover { border-color: #4db8ff; background-color: #10214a; }
 button.tile:active { background-color: #13264a; }
-label.tile-title { color: #ffffff; font-size: 14px; font-weight: bold; }
+label.tile-title { color: #ffffff; font-size: 15px; font-weight: 600; }
 label.tile-desc { color: #8aa3c8; font-size: 11px; }
 button.closebtn {
   background-color: #1e90ff; background-image: none; color: #04121f;
-  border: none; border-radius: 10px; padding: 8px 22px; font-weight: bold;
+  border: none; border-radius: 999px; padding: 9px 28px; font-weight: bold;
+  transition: all 150ms ease-in-out;
 }
 button.closebtn:hover { background-color: #4db8ff; }
 checkbutton label { color: #8aa3c8; }
