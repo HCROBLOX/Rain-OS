@@ -1,9 +1,0 @@
-[SddmGreeterTheme]
-Name=Rain OS
-Description=Màn hình đăng nhập Rain OS
-Type=sddm-theme
-MainScript=Main.qml
-ConfigFile=theme.conf
-Theme-Id=rainos
-Theme-API=2.0
-QtVersion=6

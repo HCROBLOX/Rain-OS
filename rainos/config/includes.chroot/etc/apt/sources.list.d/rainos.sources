@@ -1,5 +1,0 @@
-Types: deb
-URIs: https://hcroblox.github.io/Rain-OS/apt/
-Suites: ./
-Signed-By: /usr/share/keyrings/rainos.gpg
-Enabled: no

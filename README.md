@@ -1,12 +1,48 @@
-# Rain OS 4.7.0
+# Rain OS 6.3.1
 
-Bản Linux tùy biến dựa trên Debian 13 (trixie) + XFCE, build bằng live-build trên GitHub Actions.
+Bản Linux tùy biến dựa trên Debian 13 (trixie) + KDE Plasma 6, build bằng live-build trên GitHub Actions.
 
-## Có gì trong 4.7.0
+## Mới trong 6.3.1
+
+- Phiên live vào thẳng desktop, không có tài khoản hay mật khẩu mặc định để nhập
+- Boot test QEMU kiểm tra thật việc vào desktop; build được cả full và lite cùng lúc
+- Giao diện sát Windows 11 và macOS hơn: nút cửa sổ đúng kiểu, đồng hồ và dock macOS, hiệu ứng thu nhỏ
+- CI chặn màu ngoài bảng màu, thêm thư mục `tests/` và công cụ tạo khóa ký `tools/make_signing_key.sh`
+
+## Có từ 6.3 (bảo mật và nền tảng bảo trì)
+
+- Kho cập nhật Rain OS bắt buộc có chữ ký GPG: bỏ `Trusted: yes`, công cụ bật kho tải khóa và hiện dấu vân tay để bạn đối chiếu, kho chưa ký thì không bật được
+- Phiên live bỏ mật khẩu mặc định cố định (từ 6.3.1 vào thẳng desktop, không cần mật khẩu)
+- Phát hành: có mã băm SHA-256 từng phần, ký GPG hai file mã băm khi có khóa, boot test QEMU bắt buộc phải qua trước khi đăng release
+- Công cụ Cập nhật hỏi tạo điểm khôi phục Timeshift trước khi cập nhật lớn (từ 30 gói); sửa lỗi cửa sổ cập nhật tự đóng ngay, không chờ bấm Enter
+- Một nguồn phiên bản (file `VERSION`, `tools/set_version.sh`), bộ kiểm tra cấu trúc file, bảng màu chung `palette.conf`, ShellCheck trong CI
+- Tài liệu mới: CONTRIBUTING.md, docs/ARCHITECTURE.md, docs/TROUBLESHOOTING.md
+
+## Có từ 6.2 (giống Windows 11 hơn, đợt hai)
+
+- Bảng Widgets (Meta+W): đồng hồ, lịch âm, thời tiết, CPU/RAM/ổ đĩa/pin, ghi chú nhanh
+- Bố cục cửa sổ kiểu Snap Layouts (Meta+Z): hai nửa, ba cột, bốn góc và nhiều bố cục khác
+
+## Có từ 6.1 (giống Windows 11 hơn)
+
+- Nút Tìm kiếm và Task View cạnh nút Start trên thanh tác vụ
+- Ảnh nền Rain Bloom mặc định (bản tối và sáng, đổi theo chế độ màu)
+- Meta+S tìm kiếm, Meta+X menu nhanh, Meta+Z bố cục cửa sổ, bấm riêng phím Windows mở Start
+- Nhấp đúp để mở tệp như Windows
+- Sửa lỗi mất màu và biểu tượng Fluent mặc định do hook phông ghi đè kdeglobals
+
+## Có từ 6.0 (giao diện)
+
+- Trung tâm Rain mới: tìm kiếm, thẻ kính, nút đổi nhanh Windows 11 / macOS và Tối / Sáng / Tự động
+- Màn hình đăng nhập kính mờ có mưa rơi nhẹ, màn hình khởi động và menu GRUB làm lại
+- Lịch âm trên panel đẹp hơn, hai ảnh nền mới (Cực quang mưa, Hoàng hôn mưa), terminal tông mới
+- Kiểu Windows 11 sát hơn: thanh tác vụ dính đáy, widget thời tiết, Cài đặt nhanh (Meta+A), Alt+Tab dạng lưới, Meta+Tab, Meta+R, Dolphin dạng File Explorer
+
+## Tính năng chung
 
 - Trình cài đặt Calamares: bấm "Cài đặt Rain OS" để cài vào ổ cứng
 - Gõ tiếng Việt sẵn (Unikey), giao diện mặc định tiếng Việt, múi giờ Việt Nam
-- Giao diện Arc Dark + icon Papirus, thanh panel phía dưới có menu Start kiểu Linux Mint
+- Giao diện KDE Plasma 6 tông tối, mặc định kiểu Windows 11, đổi sang kiểu macOS bằng một nút
 - Màn hình đăng nhập, màn hình chờ khi boot, menu boot và trình cài đặt đều mang thương hiệu Rain OS
 - Cửa hàng ứng dụng (GNOME Software) với Flatpak và Flathub, Synaptic
 - Tường lửa (ufw + gufw), tự cập nhật bảo mật, sao lưu Timeshift
@@ -19,29 +55,30 @@ Bản Linux tùy biến dựa trên Debian 13 (trixie) + XFCE, build bằng live
 - Terminal tông xanh đêm, thông báo và giao diện mang phong cách Rain
 - Trung tâm Rain: một ứng dụng gom cập nhật, driver, ảnh nền, game, ổ đĩa (biểu tượng Font Awesome)
 - Windows: Wine, Bottles, Steam, chạy file .exe, phím Super và các phím tắt quen thuộc
-- Theme Rain-Dark, âm thanh giọt mưa, lịch âm trên panel, phông tiếng Việt
+- Theme Fluent (kiểu Windows 11) và WhiteSur (kiểu macOS) tải lúc build, âm thanh giọt mưa, lịch âm trên panel, phông tiếng Việt
 - Game giải trí lúc chờ cài đặt: Rain Catch và bộ game GNOME
 - Có bản lite nhẹ, zram, nút bật tắt hiệu ứng, chọn Telex hoặc VNI, hướng dẫn cài trong docs/INSTALL.md
 - Màn hình mưa, máy chủ cập nhật nhanh, năng lượng cho laptop, điểm khôi phục, tham quan lần đầu, theme GRUB, USB lưu dữ liệu
-- Giao diện kiểu Windows 11 (thanh tác vụ ở giữa, theme Fluent), đổi qua lại kiểu cổ điển bằng một nút
-- Phát hành: gói rainos-release, kho APT ký GPG tùy chọn, ISO chia phần trên Releases (xem docs/RELEASE.md)
+- Kiểu Windows 11 (thanh tác vụ ở giữa) hoặc kiểu macOS (menu trên, dock dưới), đổi trong Trung tâm Rain
+- Phát hành: gói rainos-release, kho APT ký GPG, ISO chia phần trên Releases (xem docs/RELEASE.md)
 
 ## Cách build
 
 1. Đẩy toàn bộ thư mục này lên repo GitHub, giữ nguyên cấu trúc.
 2. Vào tab Actions -> Build Rain OS -> Run workflow.
-3. Chờ khoảng 40-90 phút, tải `rainos-4.7.0-iso` ở mục Artifacts.
+3. Chờ khoảng 40-90 phút, tải `rainos-6.3.1-iso-full` (hoặc `-lite`) ở mục Artifacts. Chọn `edition = both` để build cả hai.
 
-## Tài khoản live
+## Tài khoản và mật khẩu
 
-- User: `rain`
-- Mật khẩu: `live`
+- Bản đã cài vào ổ cứng: tên và mật khẩu do bạn tự đặt trong trình cài đặt Calamares.
+- Phiên live (chạy thử từ USB): vào thẳng desktop, không có tài khoản hay mật khẩu mặc định nào để nhập (xem docs/TROUBLESHOOTING.md).
 
 ## Cấu trúc
 
 | File hoặc thư mục | Việc nó làm |
 | --- | --- |
 | `build.sh` | Chạy toàn bộ quá trình build |
+| `VERSION` | Số phiên bản duy nhất; đổi bằng `tools/set_version.sh` |
 | `.github/workflows/build.yml` | Bảo GitHub chạy build.sh |
 | `packages-optional.txt` | Gói tùy chọn, gói nào không có sẽ tự bị bỏ qua |
 | `config/package-lists/rainos.list.chroot` | Gói bắt buộc |
@@ -50,6 +87,10 @@ Bản Linux tùy biến dựa trên Debian 13 (trixie) + XFCE, build bằng live
 | `branding/` | Ảnh splash cho menu boot |
 | `site/` | Trang web dự án (GitHub Pages) |
 | `packaging/` | Thông tin gói rainos-branding cho kho APT |
+| `tests/` | Kiểm thử script (chạy `bash tests/test_live_account.sh`) |
+| `tools/` | Sinh ảnh lúc build, đổi và kiểm tra phiên bản, kiểm tra cú pháp, cấu trúc file, bảng màu |
+| `docs/` | INSTALL, RELEASE, ARCHITECTURE, TROUBLESHOOTING |
+| `CONTRIBUTING.md` | Cách đóng góp và kiểm tra trước khi gửi |
 | `.github/workflows/pages.yml` | Đăng trang web và kho APT lên GitHub Pages |
 
 ## Thử ISO
@@ -64,4 +105,10 @@ Bản Linux tùy biến dựa trên Debian 13 (trixie) + XFCE, build bằng live
 3. Trang web nằm ở `https://<tên-github>.github.io/Rain-OS/`. Nếu repo không phải HCROBLOX/Rain-OS, sửa địa chỉ trong `config/includes.chroot/etc/apt/sources.list.d/rainos.sources`.
 4. Kho cập nhật mặc định tắt trên máy cài Rain OS, người dùng bật trong "Kho cập nhật Rain OS".
 
-Lưu ý: GitHub Releases giới hạn 2 GB mỗi file, ISO lớn hơn nên không đăng được ở đó. Hãy host ISO ở nơi khác rồi sửa `DOWNLOAD_URL` trong `site/index.html`.
+Lưu ý: GitHub Releases giới hạn 2 GB mỗi file, nên khi bật `publish_release` workflow sẽ chia ISO thành nhiều phần (xem docs/RELEASE.md).
+
+## Bảo mật và kiểm tra tải về
+
+- Mỗi bản phát hành có file `.sha256` (cả ISO) và `.parts.sha256` (từng phần). Khi chủ dự án đã tạo khóa GPG, hai file này có thêm chữ ký `.asc`; kiểm tra bằng `gpg --verify`.
+- Kho cập nhật Rain OS tắt sẵn. Khi bạn bật, Rain OS tải khóa ký và hiện dấu vân tay để đối chiếu.
+- Dấu vân tay khóa ký chính thức: chưa công bố. Chủ dự án ghi vào đây sau khi tạo khóa (xem docs/RELEASE.md). Khi chưa có dòng này, đừng tin bất kỳ dấu vân tay nào được hiện ra.

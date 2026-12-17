@@ -1,5 +1,125 @@
 # Lịch sử phiên bản
 
+## 6.3.1
+
+Phiên live không còn tài khoản hay mật khẩu mặc định, CI kiểm tra thật việc vào desktop, giao diện sát Windows 11 và macOS hơn.
+
+- Phiên live vào thẳng desktop, không hỏi tài khoản hay mật khẩu. Dịch vụ mới `rainos-live-account` (chỉ chạy khi boot live, trước SDDM) xóa mật khẩu mặc định của live-config, bật tự đăng nhập, cho sudo không hỏi mật khẩu và tắt tự khóa màn hình. Hộp thoại đặt mật khẩu và mật khẩu ngẫu nhiên của 6.3.0 đã bỏ khỏi `rainos-firstrun`. Tài khoản hệ thống của phiên live vẫn tồn tại bên trong (cần để chạy desktop) nhưng không có mật khẩu và Calamares xóa nó sau khi cài. Cập nhật README, INSTALL, TROUBLESHOOTING và trang web
+- Boot test QEMU kiểm tra thật việc tự đăng nhập: `rainos-firstrun` ghi `RAINOS_LIVE_DESKTOP_OK` ra cổng serial (chỉ trên máy ảo), CI chờ tối đa 15 phút và báo lỗi nếu không thấy; `serial.log` được lưu trong Artifacts
+- Workflow build có lựa chọn `both` để build song song bản full và lite (artifact có đuôi `-full` / `-lite`)
+- Tùy chọn thử nghiệm `snapshot` (và biến `SNAPSHOT` cho build.sh) để ghim gói theo snapshot.debian.org; mặc định tắt
+- CI chặn khi còn màu ngoài bảng (`check_palette.py --strict`); 13 màu đang dùng đã được thêm vào `palette.conf`
+- Thư mục `tests/` mới: `tests/test_live_account.sh` kiểm thử `rainos-live-account` bằng lệnh giả; CI chạy mọi `tests/test_*.sh`
+- Công cụ mới `tools/make_signing_key.sh` tạo khóa GPG ký kho và release trong thư mục tạm, in dấu vân tay để ghi vào README
+- Giao diện Windows 11: bỏ nút menu bên trái thanh tiêu đề (chỉ còn thu nhỏ, phóng to, đóng bên phải), thanh tác vụ một hàng và luôn hiện, hiệu ứng thu nhỏ kiểu co lại
+- Giao diện macOS: đồng hồ kiểu thanh menu macOS ("Th 4 16 thg 12 10:20"), dock có vạch ngăn và Thùng rác, thêm Cài đặt vào dock, hiệu ứng thu nhỏ kiểu đèn thần (Magic Lamp)
+- Cả hai kiểu bật làm mờ nền (blur) của KWin khi đổi giao diện
+- Chưa làm trong bản này: ShellCheck vẫn chưa chặn merge (chưa có lần chạy sạch), tách `rainos-center`, thêm tiếng Anh cho mọi công cụ, kiểm thử Secure Boot và card đồ họa thật, ảnh chụp màn hình thật
+
+## 6.3.0
+
+Bản tăng cường bảo mật và nền tảng bảo trì.
+
+- Kho cập nhật bắt buộc có chữ ký: `rainos.sources` bỏ `Trusted: yes`, dùng `Signed-By: /usr/share/keyrings/rainos.gpg`. Công cụ rainos-repo tải khóa từ kho, hiện dấu vân tay để người dùng đối chiếu rồi mới cài khóa và bật kho; không tải được khóa (kho chưa ký) thì không bật. build.sh đưa khóa công khai vào ISO nếu có (file trong repo hoặc tải từ kho, lỗi thì bỏ qua)
+- Phiên live không còn mật khẩu mặc định cố định: bấm Hủy ở hộp thoại đặt mật khẩu thì rainos-firstrun tạo mật khẩu ngẫu nhiên 10 ký tự và hiện trên màn hình. Giới hạn: trong vài giây trước khi hộp thoại hiện, live-config vẫn dùng mật khẩu mặc định của nó (ghi trong docs/TROUBLESHOOTING.md)
+- Phát hành: tạo `.parts.sha256` (mã băm từng phần), ký GPG `.sha256` và `.parts.sha256` khi có khóa, ghi rõ trong ghi chú release nếu chưa ký. Boot test QEMU nay bắt buộc phải qua khi bật `publish_release` (trước đây luôn bỏ qua lỗi); bước tải artifact luôn chạy để xem được ảnh chụp khi boot lỗi
+- rainos-update hỏi tạo điểm khôi phục Timeshift trước khi cập nhật khi có từ 30 gói trở lên và Timeshift đã thiết lập
+- Sửa lỗi rainos-update: dòng pkill tự khớp chính dòng lệnh của shell chứa nó nên giết shell, làm cửa sổ cập nhật đóng ngay mà không chờ Enter
+- Gom số phiên bản về file `VERSION`. Công cụ mới `tools/set_version.sh X.Y.Z` đổi mọi nơi trong `tools/version_files.txt`; check_version.sh kiểm tra thêm VERSION và các file metadata.json của Plasma
+- CI mới: tools/check_files.py (file .desktop, JSON, shebang và quyền thực thi, lệnh rainos-* được nhắc có thật), tools/check_palette.py (báo cáo màu ngoài bảng), ShellCheck mức lỗi (chưa chặn merge)
+- Bảng màu chung `usr/share/rainos/palette.conf`. Mới là danh sách chuẩn và công cụ kiểm tra: các màu nằm ngoài bảng (13 màu khi viết bản này) chưa được thay
+- Tài liệu: CONTRIBUTING.md, docs/ARCHITECTURE.md, docs/TROUBLESHOOTING.md; README thêm mục Bảo mật; RELEASE.md thêm phần chữ ký và dấu vân tay
+- Thêm gói gnupg vào danh sách gói bắt buộc
+
+## 6.2.0
+
+Giống Windows 11 hơn, đợt hai.
+
+- Bảng Widgets (Meta+W hoặc nút Widgets cạnh Task View): đồng hồ và lịch âm, thời tiết 3 ngày tới (dùng rainos-weather), CPU, RAM, ổ đĩa và pin, ghi chú nhanh lưu ở ~/.config/rainos-notes.txt. Bấm ra ngoài hoặc Esc để đóng
+- Bố cục cửa sổ (Meta+Z, hoặc dòng Bố cục cửa sổ trong menu Meta+X) như Snap Layouts: 8 bố cục (hai nửa, 2/3 và 1/3, 1/3 và 2/3, ba cột, giữa lớn, bốn góc, trái và hai ô phải, phóng to). Rê chuột sáng ô, bấm ô để xếp cửa sổ đang dùng. Xếp bằng kịch bản KWin tạm, lỗi thì dùng phím xếp nhanh cho nửa và góc. KDE không cho bắt việc rê chuột lên nút phóng to nên chưa có popup ở nút đó
+- Meta+W không còn là Overview (Overview vẫn ở Meta+Tab); Meta+Z không còn mở trình sửa ô xếp (vẫn ở Meta+T)
+
+## 6.1.0
+
+Giống Windows 11 hơn.
+
+- Thanh tác vụ có thêm nút Tìm kiếm và Task View ngay cạnh nút Start, đúng thứ tự của Windows 11 (Start, Tìm kiếm, Task View, ứng dụng ghim). Tìm kiếm mở KRunner, Task View mở Overview của KWin
+- Ảnh nền mặc định mới Rain Bloom (hoa mờ nhiều lớp, có bản tối và sáng), dùng cho desktop, màn hình khóa và màn hình đăng nhập. Kiểu Windows 11 tự đổi Bloom tối hoặc sáng theo chế độ màu, kiểu macOS vẫn giữ ảnh gợn sóng. Các ảnh nền cũ vẫn có trong công cụ chọn ảnh nền
+- Phím tắt mới: Meta+S (Tìm kiếm), Meta+X (menu nhanh: Cài đặt, Trình quản lý tác vụ, Terminal, khóa, đăng xuất, khởi động lại, tắt máy), Meta+Z (bố cục cửa sổ, mở trình sửa ô xếp của KWin). Bấm riêng phím Windows (Meta) mở Start
+- Nhấp đúp để mở tệp và thư mục như Windows (KDE mặc định là nhấp một lần)
+- Sửa lỗi hook phông 9090: trước đây ghi đè cả /etc/xdg/kdeglobals nên mất màu, biểu tượng và kiểu widget Fluent do hook 9060 vừa đặt. Nay chỉ ghi các khóa của mình, giữ phần còn lại
+- Công cụ tools/make_bloom.py sinh ảnh nền Bloom lúc build, build.sh kiểm tra thêm ảnh Bloom và ba công cụ mới trong build-report.txt
+
+## 6.0.0
+
+Bản nâng cấp giao diện.
+
+- Trung tâm Rain thiết kế lại: lời chào theo giờ, ô tìm kiếm (Ctrl+F, gõ không dấu vẫn tìm được), thanh bên có biểu tượng, ô ứng dụng dạng thẻ kính, nút Cài đặt Rain OS nổi bật trong phiên live
+- Nút đổi nhanh ngay trong Trung tâm Rain: kiểu Windows 11 hoặc macOS, màu Tối, Sáng hoặc Tự động, bật tắt hiệu ứng
+- Màn hình đăng nhập mới: thẻ kính mờ, ảnh đại diện chuyển sắc, mưa rơi nhẹ (tắt bằng rain=false trong theme.conf), hiện dần khi vào, báo trạng thái đang đăng nhập
+- Màn hình khởi động: nền xanh đêm chuyển sắc, logo và vòng chấm hiện dần
+- Menu GRUB: thanh chọn bo tròn, tiêu đề Rain OS, thanh đếm giờ mảnh hơn
+- Lịch âm trên panel: ô ngày bo tròn, hôm nay nổi bật, Chủ nhật màu đỏ nhạt, ngày mùng một âm lịch có viền
+- Hai ảnh nền mới: Cực quang mưa (rain-aurora) và Hoàng hôn mưa (rain-dusk), có trong công cụ chọn ảnh nền
+- Terminal tông xanh đêm mới, mờ nhẹ, con trỏ dạng thanh
+- Công cụ tools/make_ui_assets.py sinh ảnh nền và hình cho GRUB lúc build
+- check_version.sh nhận ra mọi phiên bản cũ ghi trong CHANGELOG
+
+Giống Windows 11 hơn:
+
+- Thanh tác vụ dính sát đáy (không còn nổi), đồng hồ hai dòng: giờ ở trên, ngày dd/MM/yyyy ở dưới
+- Widget thời tiết bên trái thanh tác vụ (rainos-weather, dữ liệu Open-Meteo, 9 thành phố Việt Nam, chọn trong widget hoặc Trung tâm Rain). Widget chỉ gửi toạ độ thành phố ra ngoài, lưu đệm 30 phút và dùng lại dữ liệu cũ khi mất mạng
+- Menu Start ghim 18 ứng dụng dạng lưới
+- Cài đặt nhanh (Meta+A): Wi-Fi, Bluetooth, chế độ máy bay, ánh sáng đêm, tối/sáng, hiệu ứng, tiết kiệm pin, thanh âm lượng và độ sáng
+- Phím tắt: Meta+Tab mở Overview (giống Task View), Meta+R chạy lệnh, Meta+A Cài đặt nhanh. Meta+E, Meta+I, Meta+Shift+S, Ctrl+Shift+Esc giữ nguyên, Meta+D, Meta+L, Meta+V, Meta+mũi tên là mặc định của KDE
+- Alt+Tab dạng lưới hình thu nhỏ, độ mờ cửa sổ (blur) chỉnh lại nhẹ hơn
+- Con trỏ chuột kiểu Windows (Bibata Modern Ice nếu có, không thì Breeze) cho kiểu Windows 11
+- Phông: ứng dụng Windows hỏi Segoe UI sẽ nhận Inter, Segoe UI Emoji nhận Noto Color Emoji
+- Dolphin gần File Explorer: mặc định xem dạng chi tiết, không chỉnh sửa đường dẫn, ẩn thanh menu
+
+## 5.4.0
+
+- Lịch tháng có ngày âm khi bấm vào ô âm lịch trên panel
+- Nút hiện desktop, biểu tượng Máy tính và Thùng rác ngoài desktop
+- Chế độ tự đổi sáng (6h-18h) và tối
+- Trình cài đặt có 3 slide giới thiệu trên nền gợn sóng
+- Bản lite tắt lập chỉ mục tệp
+- GitHub Actions tự kiểm tra cú pháp và phiên bản khi đẩy code
+
+## 5.3.0
+
+- Màn hình đăng nhập mới (theme SDDM rainos): đồng hồ lớn, ảnh đại diện tròn, báo sai mật khẩu và Caps Lock
+
+## 5.2.0
+
+- Màn hình khởi động kiểu Windows: nền đen, logo, vòng chấm xoay (cả máy đã cài)
+- Hình nền gợn mưa mới (2560x1440), tự đổi theo chế độ sáng và tối
+
+## 5.1.0
+
+- Viền cửa sổ Aurorae và Kvantum của Fluent/WhiteSur, nút cửa sổ đúng phía theo từng kiểu
+- Chế độ sáng và tối (rainos-theme), ảnh nền màn hình khóa Rain OS
+- Menu Start ghim sẵn ứng dụng dạng lưới, hiệu ứng nhanh hơn, bản lite tắt blur
+- Phiên Wayland mặc định trên máy thật, X11 trên máy ảo và chế độ đồ họa an toàn
+- Trung tâm Rain có thanh bên
+- Sửa lịch âm trên panel bằng widget riêng, sửa nút hiệu ứng cho Wayland
+- Ghim commit theme, hỗ trợ Signed-By cho kho APT, pages.yml tự chạy khi sửa công cụ
+
+## 5.0.0
+
+- Đổi giao diện từ XFCE sang KDE Plasma 6 (SDDM, Dolphin, Konsole, Discover), mặc định phiên Plasma X11 cho tương thích máy ảo và card cũ
+- Hai kiểu giao diện: Windows 11 (thanh tác vụ giữa, mặc định) và macOS (menu trên, dock nổi dưới), đổi trong Trung tâm Rain bằng nút Kiểu giao diện (thay kiểu cổ điển)
+- Theme Fluent (Windows 11) và WhiteSur (macOS) tải lúc build, nếu không tải được vẫn dùng Breeze Dark. Hook cũ gọi install.sh bằng sh nên theme Fluent GTK có thể chưa từng cài được, nay dùng bash
+- Gói Look-and-Feel org.rainos.desktop đặt bố cục, ảnh nền và màu mặc định cho người dùng mới
+- Konsole tông xanh đêm, phím tắt Windows (Meta+E, Ctrl+Shift+Esc, Meta+Shift+S) qua kglobalshortcutsrc
+- Bỏ Màn hình mưa tự bật khi rảnh (cần xautolock của X11 thuần), nút Màn hình mưa trong Trung tâm Rain vẫn còn
+- Lịch âm dùng widget Command Output của Plasma (rainos-lunar --plain)
+- Bản lite vẫn dùng chung KDE nên nhẹ hơn bản đầy đủ nhưng nặng hơn XFCE trước đây
+
+## 4.7.1
+
+- Phiên live cho người dùng tự đặt mật khẩu ở lần vào desktop đầu tiên, không còn bắt buộc dùng rain/live (bấm Hủy vẫn dùng mật khẩu mặc định live)
+
 ## 4.7.0
 
 - Đổi phông giao diện mặc định sang Inter (hỗ trợ tiếng Việt), dự phòng Open Sans rồi Noto Sans, phông mã JetBrains Mono

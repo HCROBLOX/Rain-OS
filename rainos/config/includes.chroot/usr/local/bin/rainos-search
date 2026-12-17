@@ -1,7 +1,0 @@
-#!/bin/bash
-# Nút Tìm kiếm trên thanh tác vụ (Meta+S): mở KRunner như ô tìm kiếm của Windows 11
-if gdbus call --session --dest org.kde.krunner --object-path /App \
-     --method org.kde.krunner.App.toggleDisplay >/dev/null 2>&1; then
-  exit 0
-fi
-exec krunner

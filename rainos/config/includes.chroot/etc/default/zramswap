@@ -1,4 +1,0 @@
-# Rain OS: nén RAM thay vì dùng đĩa, giúp máy ít RAM mượt hơn
-ALGO=zstd
-PERCENT=50
-PRIORITY=100

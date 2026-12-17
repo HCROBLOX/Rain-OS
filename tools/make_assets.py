@@ -58,7 +58,7 @@ icon.save(os.path.join(share, "icon.png"))
 contain_square(mark, 128).save(os.path.join(share, "icon-128.png"))
 
 # Calamares slide and welcome image
-wall.resize((1280, 720), Image.LANCZOS).save(os.path.join(share, "slide.png"))
+Image.open(os.path.join(ROOT, "config/includes.chroot/usr/share/backgrounds/rainos/rain-ripple-dark.png")).convert("RGB").resize((1280, 720), Image.LANCZOS).save(os.path.join(share, "slide.png"))
 
 # Boot splash 640x480 (cover crop of the centre)
 target_ratio = 640 / 480

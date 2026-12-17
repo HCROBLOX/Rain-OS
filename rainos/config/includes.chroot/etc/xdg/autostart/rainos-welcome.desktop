@@ -1,8 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Welcome to Rain OS
-Exec=/usr/local/bin/rainos-welcome
-OnlyShowIn=KDE;
-X-GNOME-Autostart-enabled=true
-X-GNOME-Autostart-Delay=8
-NoDisplay=true

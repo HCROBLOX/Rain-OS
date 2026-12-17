@@ -1,7 +1,0 @@
-#!/bin/bash
-# Nút Task View trên thanh tác vụ (Meta+Tab): mở Overview của KWin, như Task View của Windows 11
-if gdbus call --session --dest org.kde.kglobalaccel --object-path /component/kwin \
-     --method org.kde.kglobalaccel.Component.invokeShortcut "Overview" >/dev/null 2>&1; then
-  exit 0
-fi
-qdbus6 org.kde.kglobalaccel /component/kwin invokeShortcut Overview >/dev/null 2>&1
