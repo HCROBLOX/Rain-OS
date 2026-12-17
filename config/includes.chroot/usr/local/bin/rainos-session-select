@@ -1,0 +1,14 @@
+#!/bin/sh
+# Chạy trước SDDM, chỉ một lần: Wayland cho máy thật, X11 cho máy ảo và nomodeset
+MARK=/var/lib/rainos/session-selected
+[ -f "$MARK" ] && exit 0
+S=plasma
+if grep -qw nomodeset /proc/cmdline || systemd-detect-virt -q || [ ! -f /usr/share/wayland-sessions/plasma.desktop ]; then
+  S=plasmax11
+fi
+if [ "$S" = plasma ]; then F=/usr/share/wayland-sessions/plasma.desktop; else F=/usr/share/xsessions/plasmax11.desktop; fi
+mkdir -p /var/lib/sddm /var/lib/rainos /etc/sddm.conf.d
+printf '[Last]\nSession=%s\n' "$F" > /var/lib/sddm/state.conf
+chown -R sddm:sddm /var/lib/sddm 2>/dev/null
+printf '[Autologin]\nSession=%s\n' "$S" > /etc/sddm.conf.d/zz-rainos-session.conf
+touch "$MARK"
