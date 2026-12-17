@@ -1,8 +1,8 @@
 #!/usr/bin/python3
-"""Hiển thị ngày âm lịch cho thanh panel (xfce4-genmon-plugin).
+"""Hiển thị ngày âm lịch cho thanh panel (widget Command Output của KDE Plasma).
 
 Thuật toán tính âm lịch của Hồ Ngọc Đức, múi giờ Việt Nam (UTC+7).
-Dùng: rainos-lunar            in ra định dạng genmon
+Dùng: rainos-lunar --plain    in một dòng chữ ngắn cho widget Plasma
       rainos-lunar DD MM YYYY in ngày âm của một ngày dương
 """
 import datetime
@@ -131,9 +131,26 @@ def year_name(y):
     return "%s %s" % (CAN[(y + 6) % 10], CHI[(y + 8) % 12])
 
 
+def month_days(yy, mm):
+    """Danh sách ngày trong tháng kèm ngày âm, cho widget lịch."""
+    d = datetime.date(yy, mm, 1)
+    out = []
+    while d.month == mm:
+        ld, lm, _, _ = solar_to_lunar(d.day, mm, yy)
+        out.append([d.day, "%d/%d" % (ld, lm) if ld == 1 or d.day == 1 else str(ld)])
+        d += datetime.timedelta(days=1)
+    return out
+
+
 def main():
-    if len(sys.argv) == 4:
-        dd, mm, yy = int(sys.argv[1]), int(sys.argv[2]), int(sys.argv[3])
+    if len(sys.argv) == 4 and sys.argv[1] == "--month":
+        import json
+        print(json.dumps(month_days(int(sys.argv[2]), int(sys.argv[3]))))
+        return
+    args = [a for a in sys.argv[1:] if a != "--plain"]
+    plain = "--plain" in sys.argv[1:]
+    if len(args) == 3:
+        dd, mm, yy = int(args[0]), int(args[1]), int(args[2])
     else:
         today = datetime.date.today()
         dd, mm, yy = today.day, today.month, today.year
@@ -141,7 +158,9 @@ def main():
     suffix = " nhuận" if leap else ""
     short = "ÂL %d/%d%s" % (ld, lm, "n" if leap else "")
     tip = "Âm lịch: ngày %d tháng %d%s năm %s" % (ld, lm, suffix, year_name(ly))
-    if len(sys.argv) == 4:
+    if plain:
+        print(short)
+    elif len(args) == 3:
         print(short, "|", tip)
     else:
         print("<txt>%s</txt><tool>%s</tool>" % (short, tip))

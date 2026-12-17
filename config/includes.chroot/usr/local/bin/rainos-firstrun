@@ -3,9 +3,6 @@
 MARK="$HOME/.config/rainos-firstrun-done"
 mkdir -p "$HOME/.config"
 
-# Phím tắt quen thuộc với người dùng Windows
-/usr/local/bin/rainos-windows-keys
-
 # Phiên live: đặt biểu tượng "Cài đặt Rain OS" lên màn hình nền
 if grep -qw 'boot=live' /proc/cmdline 2>/dev/null; then
   DESK="$(xdg-user-dir DESKTOP 2>/dev/null)"
@@ -15,7 +12,19 @@ if grep -qw 'boot=live' /proc/cmdline 2>/dev/null; then
   cp /usr/share/applications/rainos-install.desktop "$F" 2>/dev/null
   chmod +x "$F" 2>/dev/null
   gio set "$F" metadata::trusted true 2>/dev/null
-  gio set "$F" metadata::xfce-exe-checksum "$(sha256sum "$F" | awk '{print $1}')" 2>/dev/null
+  # Chỉ trên máy ảo: báo ra cổng serial để CI biết phiên live đã vào được desktop (QEMU -serial)
+  if systemd-detect-virt -q 2>/dev/null; then
+    timeout 3 sudo -n sh -c "echo RAINOS_LIVE_DESKTOP_OK user=$(id -un) > /dev/ttyS0" 2>/dev/null || true
+  fi
+fi
+
+# Biểu tượng trên desktop, chỉ tạo một lần
+if [ ! -f "$HOME/.config/rainos-icons-done" ]; then
+  D="$(xdg-user-dir DESKTOP 2>/dev/null)"; D="${D:-$HOME/Desktop}"
+  mkdir -p "$D"
+  printf '[Desktop Entry]\nType=Link\nName=Máy tính\nIcon=computer\nURL=file:///\n' > "$D/computer.desktop"
+  printf '[Desktop Entry]\nType=Link\nName=Thùng rác\nIcon=user-trash\nURL=trash:/\n' > "$D/trash.desktop"
+  touch "$HOME/.config/rainos-icons-done"
 fi
 
 [ -f "$MARK" ] && exit 0
