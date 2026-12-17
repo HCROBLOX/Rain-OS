@@ -1,0 +1,12 @@
+# Rain OS: Dolphin gần với File Explorer của Windows 11
+[General]
+BrowseThroughArchives=true
+EditableUrl=false
+RememberOpenedTabs=false
+ShowFullPath=false
+ShowStatusBar=FullWidth
+GlobalViewProps=true
+
+[MainWindow]
+MenuBar=Disabled
+ToolBarsMovable=Disabled

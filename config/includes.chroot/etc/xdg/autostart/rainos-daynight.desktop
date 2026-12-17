@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Rain OS Day Night
+Exec=/usr/local/bin/rainos-daynight
+OnlyShowIn=KDE;
+NoDisplay=true
