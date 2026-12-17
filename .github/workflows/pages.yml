@@ -36,7 +36,7 @@ jobs:
 
       - name: Build rainos-branding package
         run: |
-          VER=6.3.1
+          VER=6.3.2
           PKG=pkg/rainos-branding
           mkdir -p "$PKG/DEBIAN" "$PKG/usr/share"
           cp -r config/includes.chroot/usr/share/rainos "$PKG/usr/share/"
@@ -49,7 +49,7 @@ jobs:
 
       - name: Build rainos-release package
         run: |
-          VER=6.3.1
+          VER=6.3.2
           PKG=pkg/rainos-release
           mkdir -p "$PKG/DEBIAN" "$PKG/usr/share/rainos"
           echo "$VER" > "$PKG/usr/share/rainos/VERSION"
@@ -60,7 +60,7 @@ jobs:
 
       - name: Build rainos-tools package
         run: |
-          VER=6.3.1
+          VER=6.3.2
           PKG=pkg/rainos-tools
           mkdir -p "$PKG/DEBIAN" "$PKG/usr/local"
           cp -r config/includes.chroot/usr/local/bin "$PKG/usr/local/"

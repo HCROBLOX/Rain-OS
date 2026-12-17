@@ -15,7 +15,7 @@ try:
 except Exception:
     sys.exit(3)
 
-VER = "6.3.1"
+VER = "6.3.2"
 HOME = os.path.expanduser("~")
 MARK = os.path.join(HOME, ".config", "rainos-welcome-done")
 WELCOME = "--welcome" in sys.argv

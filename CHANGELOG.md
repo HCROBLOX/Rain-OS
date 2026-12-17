@@ -1,5 +1,9 @@
 # Lịch sử phiên bản
 
+## 6.3.2
+
+- Boot test chờ desktop vẽ xong rồi mới chụp màn hình
+
 ## 6.3.1
 
 Phiên live không còn tài khoản hay mật khẩu mặc định, CI kiểm tra thật việc vào desktop, giao diện sát Windows 11 và macOS hơn.

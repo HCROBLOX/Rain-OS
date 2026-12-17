@@ -74,7 +74,7 @@ jobs:
             if grep -q RAINOS_LIVE_DESKTOP_OK serial.log 2>/dev/null; then LIVE_OK=yes; break; fi
             sleep 10
           done
-          sleep 5
+          sleep 120
           python3 - <<'PY'
           import socket, time
           c = socket.socket(socket.AF_UNIX)
@@ -102,7 +102,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: ${{ always() }}
         with:
-          name: rainos-6.3.1-iso-${{ matrix.edition }}
+          name: rainos-6.3.2-iso-${{ matrix.edition }}
           path: |
             RainOS-*-amd64.iso
             RainOS-*.sha256
@@ -118,7 +118,7 @@ jobs:
           EDITION_TAG: ${{ matrix.edition }}
           RAINOS_GPG_PRIVATE_KEY: ${{ secrets.RAINOS_GPG_PRIVATE_KEY }}
         run: |
-          VER=6.3.1
+          VER=6.3.2
           ISO="$(ls RainOS-*-amd64.iso | head -1)"
           BASE="${ISO%-amd64.iso}"
           mkdir -p rel
