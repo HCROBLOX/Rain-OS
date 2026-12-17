@@ -1,0 +1,13 @@
+#!/bin/bash
+# Khi bật "Tự động": sáng từ 6h đến 18h, còn lại tối
+while true; do
+  if [ -f "$HOME/.config/rainos-daynight" ]; then
+    h=$((10#$(date +%H)))
+    if [ "$h" -ge 6 ] && [ "$h" -lt 18 ]; then want=light; else want=dark; fi
+    style=win11; mode=""
+    [ -f "$HOME/.config/rainos-style" ] && read -r style mode < "$HOME/.config/rainos-style"
+    [ "$mode" = "$want" ] || /usr/local/bin/rainos-theme "$style" "$want"
+  fi
+  [ "$1" = "--once" ] && exit 0
+  sleep 600
+done

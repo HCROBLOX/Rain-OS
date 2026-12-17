@@ -1,0 +1,41 @@
+#!/bin/bash
+# Menu người dùng nâng cao (Meta+X), giống menu chuột phải vào nút Start của Windows 11
+have() { command -v "$1" >/dev/null 2>&1; }
+ROWS=()
+add() { ROWS+=("$1" "$2"); }
+have plasma-discover      && add apps     "Ứng dụng đã cài (Cửa hàng)"
+have rainos-center        && add center   "Trung tâm Rain"
+have systemsettings       && add settings "Cài đặt hệ thống"
+have plasma-systemmonitor && add taskmgr  "Trình quản lý tác vụ"
+have partitionmanager     && add disks    "Quản lý ổ đĩa"
+have dolphin              && add files    "Trình quản lý tệp"
+have konsole              && add terminal "Terminal"
+add snap     "Bố cục cửa sổ"
+add lock     "Khóa màn hình"
+add logout   "Đăng xuất"
+add reboot   "Khởi động lại"
+add shutdown "Tắt máy"
+
+PICK=$(zenity --list --title="Rain OS" --text="" \
+  --column=ID --column="Menu nhanh" --hide-column=1 --print-column=1 \
+  --width=300 --height=420 --ok-label="Mở" --cancel-label="Đóng" "${ROWS[@]}") || exit 0
+
+kde_session() {  # $1 = phương thức của org.kde.Shutdown, $2 = lệnh systemd dự phòng
+  gdbus call --session --dest org.kde.Shutdown --object-path /Shutdown \
+    --method "org.kde.Shutdown.$1" >/dev/null 2>&1 || systemctl "$2"
+}
+case "$PICK" in
+  apps)     exec plasma-discover ;;
+  center)   exec rainos-center ;;
+  settings) exec systemsettings ;;
+  taskmgr)  exec plasma-systemmonitor ;;
+  disks)    exec partitionmanager ;;
+  files)    exec dolphin ;;
+  terminal) exec konsole ;;
+  snap)     exec /usr/local/bin/rainos-snap ;;
+  lock)     loginctl lock-session ;;
+  logout)   gdbus call --session --dest org.kde.Shutdown --object-path /Shutdown \
+              --method org.kde.Shutdown.logout >/dev/null 2>&1 || loginctl terminate-session "${XDG_SESSION_ID:-}" ;;
+  reboot)   kde_session logoutAndReboot reboot ;;
+  shutdown) kde_session logoutAndShutdown poweroff ;;
+esac
