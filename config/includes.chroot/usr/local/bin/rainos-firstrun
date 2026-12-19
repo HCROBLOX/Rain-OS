@@ -15,6 +15,16 @@ if grep -qw 'boot=live' /proc/cmdline 2>/dev/null; then
   # Chỉ trên máy ảo: báo ra cổng serial để CI biết phiên live đã vào được desktop (QEMU -serial)
   if systemd-detect-virt -q 2>/dev/null; then
     timeout 3 sudo -n sh -c "echo RAINOS_LIVE_DESKTOP_OK user=$(id -un) > /dev/ttyS0" 2>/dev/null || true
+    # Sau khi desktop dựng xong, báo plugin ảnh nền đang dùng và số dòng lỗi QML liên quan trong nhật ký plasmashell.
+    # CI so sánh với org.rainos.rain, rồi chụp màn hình hai lần để chắc mưa thật sự đang rơi.
+    (
+      sleep 50
+      PL=$(gdbus call --session --dest org.kde.plasmashell --object-path /PlasmaShell \
+             --method org.kde.PlasmaShell.evaluateScript "print(desktops()[0].wallpaperPlugin)" 2>/dev/null \
+             | grep -o 'org\.[A-Za-z0-9_.]*' | head -n 1)
+      QERR=$(journalctl --user -b --no-pager 2>/dev/null | grep -ci 'rainos.*\.qml.*\(error\|fail\)\|org.rainos.rain.*\(error\|fail\)')
+      timeout 3 sudo -n sh -c "echo RAINOS_WALLPAPER plugin=${PL:-none} qmlerr=${QERR:-0} > /dev/ttyS0" 2>/dev/null || true
+    ) >/dev/null 2>&1 &
   fi
 fi
 

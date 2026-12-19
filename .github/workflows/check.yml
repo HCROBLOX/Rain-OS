@@ -14,6 +14,20 @@ jobs:
         run: bash tools/check_version.sh
       - name: Cu phap Bash va Python
         run: bash tools/check_syntax.sh
+      - name: Cai cong cu kiem tra (qmllint, Pillow)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y qt6-declarative-dev-tools breeze-cursor-theme python3-pil
+      - name: Cu phap QML (qmllint, chi chan loi cu phap that)
+        run: bash tools/check_qml.sh
+      - name: Bo con tro RainFish (du con tro, du co, ten hash khop Breeze)
+        run: python3 tools/check_cursors.py
+      - name: Tao lai con tro khong con canh bao Pillow (loi thi chan, de khong het han khi Pillow go ham cu)
+        run: |
+          python3 -W error tools/make_cursors.py
+          python3 tools/check_cursors.py
+      - name: Layout look-and-feel khop win11.js
+        run: bash tools/sync_layouts.sh --check
       - name: Cau truc file (.desktop, JSON, script rainos-*)
         run: python3 tools/check_files.py
       - name: Bang mau (mau ngoai bang se bi chan)

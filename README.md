@@ -1,8 +1,22 @@
-# Rain OS 6.3.2
+# Rain OS 6.4.1
 
 Bản Linux tùy biến dựa trên Debian 13 (trixie) + KDE Plasma 6, build bằng live-build trên GitHub Actions.
 
-## Mới trong 6.3.2
+## Mới trong 6.4.1
+
+- CI kiểm tra giao diện: cú pháp QML (`qmllint`), bộ con trỏ, layout thanh tác vụ; boot test QEMU xác nhận ảnh nền mưa nạp được và đang rơi
+- Tên hiệu ứng KWin được đối chiếu với KWin đang cài lúc build thay vì đặt theo trí nhớ
+- Máy yếu (vẽ bằng CPU) tự hạ mưa xuống mức Nhẹ; mưa tự dừng khi cửa sổ phóng to che màn hình; nút "Bật/tắt mưa" trong Trung tâm Rain
+- Con trỏ có thêm `copy`, `zoom-in`, `zoom-out` và cỡ 128 cho màn 4K; màn hình đăng nhập dùng cùng ảnh nền
+
+## Có từ 6.4 (bản đầu có mưa rơi)
+
+- Ảnh nền Rain OS có mưa rơi, gợn nước và giọt nước trượt trên kính (plugin `org.rainos.rain`, chỉnh trong cài đặt ảnh nền)
+- Con trỏ chuột Rain Fish: cá xanh, đồng hồ cát và bong bóng có hoạt ảnh
+- Nhiều animation kiểu Windows: mở/đóng cửa sổ, phóng to, đổi màn hình ảo, Snap, tổng quan cửa sổ
+- Thanh tác vụ nổi, bo góc, trong mờ
+
+## Có từ 6.3 (đợt hai: live vào thẳng desktop)
 
 - Phiên live vào thẳng desktop, không có tài khoản hay mật khẩu mặc định để nhập
 - Boot test QEMU kiểm tra thật việc vào desktop; build được cả full và lite cùng lúc
@@ -12,7 +26,7 @@ Bản Linux tùy biến dựa trên Debian 13 (trixie) + KDE Plasma 6, build b�
 ## Có từ 6.3 (bảo mật và nền tảng bảo trì)
 
 - Kho cập nhật Rain OS bắt buộc có chữ ký GPG: bỏ `Trusted: yes`, công cụ bật kho tải khóa và hiện dấu vân tay để bạn đối chiếu, kho chưa ký thì không bật được
-- Phiên live bỏ mật khẩu mặc định cố định (từ 6.3.2 vào thẳng desktop, không cần mật khẩu)
+- Phiên live bỏ mật khẩu mặc định cố định (từ 6.3 đợt hai vào thẳng desktop, không cần mật khẩu)
 - Phát hành: có mã băm SHA-256 từng phần, ký GPG hai file mã băm khi có khóa, boot test QEMU bắt buộc phải qua trước khi đăng release
 - Công cụ Cập nhật hỏi tạo điểm khôi phục Timeshift trước khi cập nhật lớn (từ 30 gói); sửa lỗi cửa sổ cập nhật tự đóng ngay, không chờ bấm Enter
 - Một nguồn phiên bản (file `VERSION`, `tools/set_version.sh`), bộ kiểm tra cấu trúc file, bảng màu chung `palette.conf`, ShellCheck trong CI
@@ -66,7 +80,7 @@ Bản Linux tùy biến dựa trên Debian 13 (trixie) + KDE Plasma 6, build b�
 
 1. Đẩy toàn bộ thư mục này lên repo GitHub, giữ nguyên cấu trúc.
 2. Vào tab Actions -> Build Rain OS -> Run workflow.
-3. Chờ khoảng 40-90 phút, tải `rainos-6.3.2-iso-full` (hoặc `-lite`) ở mục Artifacts. Chọn `edition = both` để build cả hai.
+3. Chờ khoảng 40-90 phút, tải `rainos-6.4.1-iso-full` (hoặc `-lite`) ở mục Artifacts. Chọn `edition = both` để build cả hai.
 
 ## Tài khoản và mật khẩu
 

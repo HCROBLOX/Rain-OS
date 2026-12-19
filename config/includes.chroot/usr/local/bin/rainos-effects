@@ -2,9 +2,9 @@
 # Bật hoặc tắt hiệu ứng (chạy được cả Wayland lẫn X11)
 cur="$(kreadconfig6 --file kdeglobals --group KDE --key AnimationDurationFactor)"
 if [ "$cur" = 0 ]; then
-  f=0.75; blur=true; msg="Đã bật hiệu ứng."
+  f=0.75; blur=true; msg="Đã bật hiệu ứng (animation, làm mờ, mưa rơi trên ảnh nền)."
 else
-  f=0; blur=false; msg="Đã tắt hiệu ứng. Máy sẽ nhẹ hơn."
+  f=0; blur=false; msg="Đã tắt hiệu ứng, kể cả mưa rơi. Máy sẽ nhẹ hơn."
 fi
 kwriteconfig6 --file kdeglobals --group KDE --key AnimationDurationFactor "$f"
 kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled "$blur"

@@ -1,8 +1,32 @@
 # Lịch sử phiên bản
 
-## 6.3.2
+## 6.4.1
 
-- Boot test chờ desktop vẽ xong rồi mới chụp màn hình
+Làm theo danh sách kiểm tra sau bản 6.4.0: bắt lỗi giao diện sớm bằng CI, mưa nhẹ hơn trên máy yếu, bổ sung con trỏ.
+
+- CI kiểm tra giao diện: `tools/check_qml.sh` chạy `qmllint` trên mọi file QML và chặn lỗi cú pháp thật (đã thử cố ý làm hỏng một file để chắc là bắt được). Các cảnh báo về module `org.kde.*` bị bỏ qua có chủ ý vì máy CI không có Plasma, việc nạp được trong Plasma thật do boot test QEMU kiểm. `tools/check_cursors.py` kiểm đủ con trỏ, đủ cỡ và đối chiếu tên dạng mã hash với bộ Breeze
+- Tên hiệu ứng KWin không còn đặt theo trí nhớ: công cụ mới `rainos-kwin-effect` đổi tên ngắn (scale, fade...) thành id thật theo KWin đang cài (hiệu ứng viết bằng script có id dạng `kwin4_effect_<tên>`), hiệu ứng nào KWin không có thì bỏ qua và báo thay vì ghi khóa vô nghĩa. `rainos-theme --check-effects` liệt kê kết quả; hook mới `9066-rainos-verify-ui` chạy nó (và kiểm gói ảnh nền bằng `kpackagetool6`) lúc build trong chroot, nơi có KWin thật, rồi in cảnh báo vào nhật ký build. `tests/test_kwin_effect.sh` kiểm thử bộ dò bằng cây thư mục giả
+- Boot test QEMU kiểm chặt hơn: `rainos-firstrun` báo plugin ảnh nền đang dùng và số dòng lỗi QML ra cổng serial; CI đòi plugin là `org.rainos.rain`, không có lỗi QML, và hai ảnh chụp cách nhau 4 giây phải khác nhau (mưa thật sự đang rơi, không rơi về nền tĩnh hay đen). Số điểm ảnh đổi được lưu trong `rain-motion.txt`
+- Máy yếu: `rainos-gpu-check` nhận ra máy vẽ bằng CPU (không có nút render DRM, hoặc Mesa dùng llvmpipe/softpipe) và tự hạ mưa xuống mức Nhẹ, tắt giọt đọng, một lần, kể cả phiên live. Không làm gì nếu người dùng đã tự chỉnh mưa
+- Ảnh nền mưa tự dừng khi có cửa sổ phóng to (không thu nhỏ) trên màn hình ảo hiện tại, có thể tắt trong cài đặt ảnh nền ("Dừng mưa khi cửa sổ phóng to che màn hình"). Phần dò cửa sổ nằm trong `CoverWatcher.qml`, nạp riêng bằng Loader nên nếu thuộc tính nào không khớp bản Plasma thì chỉ mất tính năng này, mưa vẫn rơi. Có cửa sổ phóng to ở bất kỳ màn hình nào thì mưa dừng ở mọi màn hình
+- Công tắc mưa nhanh: nút "Bật/tắt mưa" trong Trung tâm Rain. `rainos-wallpaper` có thêm `level off|1|2|3` và `toggle`, nhớ lựa chọn trong `~/.config/rainos-rain`; đổi ảnh hay đổi giao diện không làm mất lựa chọn đó
+- Con trỏ: thêm `copy`, `zoom-in`, `zoom-out` (con trỏ hiện có kèm dấu + hoặc -) và cỡ 128 cho màn 4K. Sửa tên dạng mã hash chép nhầm trong hook: tên "kéo thả liên kết" sai một chuỗi, và một tên của con trỏ "di chuyển" bị gán nhầm cho con trỏ chéo "/". Chỉ giữ các tên đã đối chiếu được với Breeze, bỏ các tên cũ không kiểm chứng được (có thể làm GTK2 hay Firefox cũ mất con trỏ chéo/ngang dạng tên cũ, các tên chuẩn như `nesw-resize` vẫn có). `tools/make_cursors.py` đã bỏ `getdata` của Pillow và đóng file GIF đúng cách
+- Một nguồn cho layout thanh tác vụ: file layout trong look-and-feel nay sinh từ `layouts/win11.js` cộng `tools/layout_wallpaper.js` bằng `tools/sync_layouts.sh` (CI chạy `--check`)
+- Thanh tác vụ: ngoài `opacityMode`, layout còn ghi thẳng khóa `panelOpacity` của panel làm dự phòng, chưa kiểm tra trên Plasma thật
+- Màn hình đăng nhập SDDM dùng cùng ảnh `rain-os.png` với desktop
+- Chưa làm: plasmoid thanh tác vụ riêng (phóng to khi rê chuột, vạch báo ứng dụng đang mở), ảnh nền độ phân giải cao hơn 1672x941 và bản bỏ dòng chữ ký (cần ảnh gốc từ tác giả, phóng to bằng phần mềm không thêm được chi tiết). Chưa kiểm tra trên Plasma thật: tên khóa `panelOpacity`, các thuộc tính `filterMinimized` và `filterNotMaximized` của `TasksModel`
+
+## 6.4.0
+
+Giao diện sinh động hơn: ảnh nền Rain OS có mưa rơi, con trỏ cá xanh, nhiều animation kiểu Windows và thanh tác vụ nổi.
+
+- Ảnh nền mặc định mới `rain-os.png` (logo Rain OS, tông xanh). Dùng cho màn hình chính, màn hình khóa, cả hai kiểu giao diện và cả hai chế độ sáng/tối. Màn hình đăng nhập SDDM vẫn giữ ảnh cũ
+- Plugin ảnh nền Plasma mới `org.rainos.rain` (`usr/share/plasma/wallpapers/org.rainos.rain`): mưa rơi, gợn nước loe ra ở nửa dưới và giọt nước đọng, trượt trên kính. Viết thuần QML (Rectangle và animation chạy trên GPU, không dùng Canvas). Cài đặt gồm bật/tắt mưa, mức mưa (nhẹ, vừa, nặng), bật/tắt giọt nước và chọn ảnh. Tự dừng khi tắt hiệu ứng trong Trung tâm Rain
+- Công cụ mới `rainos-wallpaper rain|image <ảnh>` đặt ảnh nền kèm hoặc không kèm mưa; `rainos-theme` và `rainos-wallpaper-picker` dùng công cụ này nên đổi giao diện không làm mất hiệu ứng mưa. Picker có thêm mục "Rain OS có mưa rơi" và "Rain OS (ảnh tĩnh)"
+- Con trỏ chuột Rain Fish (14 con trỏ từ bộ ảnh Rain_Fish_Cursor), là con trỏ mặc định của Plasma, GTK/Xwayland và SDDM, cỡ mặc định 32. Con trỏ chờ (đồng hồ cát) và đang làm việc (mũi tên kèm bong bóng cá) có hoạt ảnh. `tools/make_cursors.py` sinh bộ Xcursor từ `assets/cursors/` (không cần xcursorgen); hook `9062-rainos-cursors` tạo các tên phụ và đặt làm mặc định. Ảnh nguồn chỉ có một hướng chéo nên con trỏ chéo "/" là ảnh chéo thứ hai lật ngang
+- Animation kiểu Windows (đặt trong `rainos-theme`): cửa sổ mở/đóng phóng nhỏ-to (Scale thay Fade), phóng to/thu nhỏ, trượt khi đổi màn hình ảo, menu hiện mờ/trượt, tổng quan cửa sổ và màn hình ảo, gợi ý thả cửa sổ vào cạnh (Snap), làm mờ cửa sổ cha khi có hộp thoại, phóng đại (Meta + =), tìm con trỏ chuột
+- Thanh tác vụ Windows 11: nổi cách mép dưới và bo góc, cao 52, nền trong mờ, biểu tượng thưa hơn, gộp cửa sổ cùng ứng dụng, bấm biểu tượng loa để tắt tiếng. Phần nền trong mờ dùng thuộc tính `opacityMode` của Plasma, chưa kiểm tra trên bản Plasma thật; nếu bản Plasma không có thuộc tính này thì thanh vẫn hiện bình thường
+- Chưa kiểm tra trên máy thật: mọi thay đổi giao diện trong bản này chưa được chạy thử trong Plasma, cần build ISO và xem thử
 
 ## 6.3.1
 

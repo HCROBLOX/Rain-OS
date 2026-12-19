@@ -13,9 +13,9 @@ Chạy lại workflow "Publish Rain OS site and repo". Kho sẽ có InRelease, R
 
 ## 2. Đăng ISO lên GitHub Releases
 
-Actions -> Build Rain OS -> Run workflow, tick "publish_release". Workflow chia ISO thành các phần 1900 MB và tạo release v6.3.2. Người dùng nối lại bằng:
+Actions -> Build Rain OS -> Run workflow, tick "publish_release". Workflow chia ISO thành các phần 1900 MB và tạo release v6.4.1. Người dùng nối lại bằng:
 
-    cat RainOS-6.3.2-amd64.iso.part* > RainOS-6.3.2-amd64.iso
+    cat RainOS-6.4.1-amd64.iso.part* > RainOS-6.4.1-amd64.iso
 
 ## 3. Nâng phiên bản
 

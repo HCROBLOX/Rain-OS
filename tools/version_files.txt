@@ -14,3 +14,4 @@ config/includes.chroot/usr/share/plasma/plasmoids/org.rainos.weather/metadata.js
 README.md
 site/index.html
 docs/RELEASE.md
+config/includes.chroot/usr/share/plasma/wallpapers/org.rainos.rain/metadata.json

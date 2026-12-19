@@ -1,0 +1,33 @@
+#!/bin/bash
+# Đổi tên ngắn của hiệu ứng KWin (scale, fade, slide...) thành id thật dùng trong kwinrc [Plugins].
+# Dùng: rainos-kwin-effect <tên>   in id ra, thoát 1 nếu KWin đang cài không có hiệu ứng đó.
+# Hiệu ứng viết bằng script có id dạng kwin4_effect_<tên>; hiệu ứng C++ dùng thẳng <tên>.
+# Không tìm thấy thư mục KWin nào để đối chiếu (ví dụ lúc kiểm thử) thì in lại tên ngắn, không báo lỗi.
+n="$1"
+[ -n "$n" ] || { echo "Dung: rainos-kwin-effect <ten>" >&2; exit 2; }
+if [ -n "$RAINOS_KWIN_EFFECTS" ]; then
+  SCRIPTED="$RAINOS_KWIN_EFFECTS/scripted"; PLUGS="$RAINOS_KWIN_EFFECTS/plugins"
+else
+  SCRIPTED="/usr/share/kwin/effects"
+  PLUGS=""
+  for d in /usr/lib/*/qt6/plugins/kwin/effects/plugins /usr/lib/qt6/plugins/kwin/effects/plugins; do
+    [ -d "$d" ] && PLUGS="$PLUGS $d"
+  done
+fi
+known=0
+[ -d "$SCRIPTED" ] && known=1
+for d in $PLUGS; do [ -d "$d" ] && known=1; done
+[ $known = 0 ] && { echo "$n"; exit 0; }
+
+for id in "kwin4_effect_$n" "$n"; do
+  [ -d "$SCRIPTED/$id" ] && { echo "$id"; exit 0; }
+done
+for d in $PLUGS; do
+  [ -d "$d" ] || continue
+  # tên file plugin chứa tên hiệu ứng (vd libslide.so, slide.so)
+  for f in "$d"/*; do
+    b="${f##*/}"; b="${b%.so}"; b="${b#lib}"; b="${b#kwin_}"; b="${b#kwin}"
+    [ "$b" = "$n" ] && { echo "$n"; exit 0; }
+  done
+done
+exit 1

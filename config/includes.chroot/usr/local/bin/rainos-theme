@@ -1,6 +1,17 @@
 #!/bin/bash
 # Đổi bộ giao diện. Dùng: rainos-theme [--defaults] [win11|macos] [dark|light]
 # --defaults: ghi mặc định hệ thống lúc build. Không có tham số thì hỏi sáng/tối.
+EFFECTS_ON="blur scale maximize slide fadingpopups slidingpopups login logout overview windowview desktopgrid \
+  dialogparent dimscreen highlightwindow startupfeedback snaphelper trackmouse zoom frozenapp"
+EFFECTS_OFF="fade glide fadedesktop"   # trùng chức năng với scale và slide
+if [ "$1" = "--check-effects" ]; then
+  # Liệt kê hiệu ứng dùng trong script này và id thật trong KWin đang cài. Thoát 1 nếu thiếu hiệu ứng nào.
+  miss=0
+  for e in $EFFECTS_ON $EFFECTS_OFF magiclamp squash; do
+    if id=$(${RAINOS_BIN:-/usr/local/bin}/rainos-kwin-effect "$e"); then echo "OK    $e -> $id"; else echo "THIEU $e"; miss=1; fi
+  done
+  exit $miss
+fi
 DEF=0; [ "$1" = "--defaults" ] && { DEF=1; shift; }
 STATE="$HOME/.config/rainos-style"
 STYLE="$1"; MODE="$2"
@@ -36,9 +47,11 @@ if AU=$(first $S/aurorae/themes "$N$SUF" "$N"); then LIB=org.kde.kwin.aurorae; D
 else LIB=org.kde.breeze; DECO=Breeze; fi
 WS=Breeze
 if [ -d "$S/Kvantum/$N" ] && ls /usr/lib/*/qt6/plugins/styles/libkvantum.so >/dev/null 2>&1; then WS=kvantum; fi
-CUR=breeze_cursors
-if [ "$STYLE" = macos ]; then CUR=$(first $S/icons WhiteSur-cursors) || CUR=breeze_cursors
-else CUR=$(first $S/icons Fluent-cursors Bibata-Modern-Ice Bibata-Modern-Classic) || CUR=breeze_cursors; fi
+# Con trỏ cá Rain Fish cho cả hai kiểu; thiếu thì dùng bộ con trỏ cũ của từng kiểu
+CUR=$(first $S/icons RainFish) || {
+  if [ "$STYLE" = macos ]; then CUR=$(first $S/icons WhiteSur-cursors) || CUR=breeze_cursors
+  else CUR=$(first $S/icons Fluent-cursors Bibata-Modern-Ice Bibata-Modern-Classic) || CUR=breeze_cursors; fi
+}
 
 if [ "$DEF" = 1 ]; then
   w() { kwriteconfig6 --file "/etc/xdg/$1" --group "$2" --key "$3" "$4"; }
@@ -53,25 +66,43 @@ w kdeglobals KDE widgetStyle "$WS"
 w kdeglobals KDE AnimationDurationFactor 0.75
 w plasmarc Theme name "$PT"
 w kcminputrc Mouse cursorTheme "$CUR"
+[ "$DEF" = 1 ] && w kcminputrc Mouse cursorSize 32   # ảnh cá chi tiết nên to hơn mặc định 24
 w kwinrc org.kde.kdecoration2 library "$LIB"
 w kwinrc org.kde.kdecoration2 theme "$DECO"
 w kwinrc org.kde.kdecoration2 ButtonsOnLeft "$LEFT"
 w kwinrc org.kde.kdecoration2 ButtonsOnRight "$RIGHT"
 # Làm mờ nền (kính mờ) cho cả hai kiểu; macOS thu nhỏ cửa sổ kiểu "đèn thần", Windows 11 kiểu co lại
 if [ "$STYLE" = macos ]; then ML=true; SQ=false; else ML=false; SQ=true; fi
-w kwinrc Plugins blurEnabled true
-w kwinrc Plugins magiclampEnabled "$ML"
-w kwinrc Plugins squashEnabled "$SQ"
+# Tên hiệu ứng được đối chiếu với KWin đang cài (rainos-kwin-effect). Hiệu ứng nào KWin không có thì bỏ qua và báo ra stderr,
+# không ghi khóa vô nghĩa vào kwinrc.
+eff() { # eff <tên ngắn> <true|false>
+  if id=$(${RAINOS_BIN:-/usr/local/bin}/rainos-kwin-effect "$1"); then w kwinrc Plugins "${id}Enabled" "$2"
+  else echo "Rain OS: KWin khong co hieu ung '$1', bo qua" >&2; return 1; fi
+}
+# Làm mờ nền (kính mờ) cho cả hai kiểu; macOS thu nhỏ cửa sổ kiểu "đèn thần", Windows 11 kiểu co lại
+if [ "$STYLE" = macos ]; then ML=true; SQ=false; else ML=false; SQ=true; fi
+# Animation kiểu Windows: cửa sổ mở/đóng phóng nhỏ-to, phóng to, trượt giữa màn hình ảo, menu hiện mờ/trượt,
+# tổng quan cửa sổ, gợi ý thả cửa sổ vào cạnh, phóng đại, làm mờ cửa sổ cha khi có hộp thoại
+for e in $EFFECTS_ON; do eff "$e" true; done
+for e in $EFFECTS_OFF; do eff "$e" false; done
+w kwinrc Windows ElectricBorderMaximize true
+w kwinrc Windows ElectricBorderTiling true
+eff magiclamp "$ML"
+eff squash "$SQ"
 if [ "$WS" = kvantum ]; then
   mkdir -p "$KVDIR"; printf '[General]\ntheme=%s\n' "$KV" > "$KVDIR/kvantum.kvconfig"
 fi
 [ "$DEF" = 1 ] && exit 0
 
 WALLDIR=/usr/share/backgrounds/rainos
-WALL="$WALLDIR/rain-ripple-$MODE.png"
-# Kiểu Windows 11 dùng ảnh nền Bloom (có bản tối và sáng), macOS giữ ảnh gợn sóng
-[ "$STYLE" = win11 ] && [ -f "$WALLDIR/rain-bloom-$MODE.png" ] && WALL="$WALLDIR/rain-bloom-$MODE.png"
-plasma-apply-wallpaperimage "$WALL" >/dev/null 2>&1
+if [ -f "$WALLDIR/rain-os.png" ]; then
+  # Ảnh nền Rain OS có mưa rơi (plugin org.rainos.rain), dùng cho cả hai kiểu và cả sáng lẫn tối
+  /usr/local/bin/rainos-wallpaper rain "$WALLDIR/rain-os.png"
+else
+  WALL="$WALLDIR/rain-ripple-$MODE.png"
+  [ "$STYLE" = win11 ] && [ -f "$WALLDIR/rain-bloom-$MODE.png" ] && WALL="$WALLDIR/rain-bloom-$MODE.png"
+  plasma-apply-wallpaperimage "$WALL" >/dev/null 2>&1
+fi
 mkdir -p "$HOME/.config"; echo "$STYLE $MODE" > "$STATE"
 plasma-apply-colorscheme "$CS" >/dev/null 2>&1
 plasma-apply-desktoptheme "$PT" >/dev/null 2>&1

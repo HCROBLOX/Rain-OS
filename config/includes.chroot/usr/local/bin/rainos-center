@@ -15,7 +15,7 @@ try:
 except Exception:
     sys.exit(3)
 
-VER = "6.3.2"
+VER = "6.4.1"
 HOME = os.path.expanduser("~")
 MARK = os.path.join(HOME, ".config", "rainos-welcome-done")
 WELCOME = "--welcome" in sys.argv
@@ -529,6 +529,14 @@ class Center(Gtk.Window):
             fx.set_valign(Gtk.Align.END)
             fx.connect("clicked", lambda _w: run_command(self, BIN + "rainos-effects"))
             bar.pack_start(fx, False, False, 0)
+        if command_exists(BIN + "rainos-wallpaper"):
+            rn = Gtk.Button(label=t("Bật/tắt mưa", "Toggle rain"))
+            rn.set_tooltip_text(t("Mưa rơi trên ảnh nền (giữ nguyên các hiệu ứng khác)",
+                                  "Rain on the wallpaper (other effects stay on)"))
+            rn.get_style_context().add_class("chip")
+            rn.set_valign(Gtk.Align.END)
+            rn.connect("clicked", lambda _w: run_command(self, BIN + "rainos-wallpaper toggle"))
+            bar.pack_start(rn, False, False, 0)
         return bar
 
     def pick_style(self, style):

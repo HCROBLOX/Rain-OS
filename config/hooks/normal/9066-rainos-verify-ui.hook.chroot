@@ -1,0 +1,27 @@
+#!/bin/sh
+# Kiểm tra giao diện ngay trong chroot, nơi có KWin và Plasma thật. Chỉ cảnh báo trong nhật ký build,
+# không làm hỏng bản build (CI quyết định có chặn hay không qua boot test QEMU).
+
+echo "== Rain OS: doi chieu hieu ung KWin voi ban KWin da cai"
+/usr/local/bin/rainos-theme --check-effects || echo "Rain OS: CANH BAO co hieu ung KWin khong ton tai (xem THIEU o tren); sua EFFECTS_ON/EFFECTS_OFF trong rainos-theme"
+
+echo "== Rain OS: kiem tra cau truc goi anh nen mua"
+W=/usr/share/plasma/wallpapers/org.rainos.rain
+if command -v kpackagetool6 >/dev/null 2>&1; then
+  T=/tmp/rainos-kpkg
+  rm -rf "$T"; mkdir -p "$T"
+  if kpackagetool6 --type Plasma/Wallpaper --packageroot "$T" --install "$W" >/tmp/kpkg.log 2>&1; then
+    echo "OK: goi org.rainos.rain hop le"
+  else
+    echo "Rain OS: CANH BAO goi anh nen mua khong hop le:"; cat /tmp/kpkg.log
+  fi
+  rm -rf "$T"
+else
+  echo "Rain OS: khong co kpackagetool6, bo qua"
+fi
+
+echo "== Rain OS: bo con tro RainFish"
+for n in left_ptr text hand2 wait progress copy zoom-in zoom-out; do
+  [ -e "/usr/share/icons/RainFish/cursors/$n" ] || echo "Rain OS: CANH BAO thieu con tro $n"
+done
+exit 0

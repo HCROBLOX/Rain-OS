@@ -1,0 +1,13 @@
+{
+  "KPackageStructure": "Plasma/Wallpaper",
+  "X-Plasma-API-Minimum-Version": "6.0",
+  "KPlugin": {
+    "Id": "org.rainos.rain",
+    "Name": "Rain OS - Giọt mưa",
+    "Description": "Ảnh nền có mưa rơi, gợn nước và giọt nước trượt trên kính",
+    "Icon": "preferences-desktop-wallpaper",
+    "License": "GPL-3.0",
+    "Version": "6.4.1",
+    "Authors": [{"Name": "Rain OS"}]
+  }
+}

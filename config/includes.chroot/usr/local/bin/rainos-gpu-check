@@ -1,5 +1,42 @@
 #!/bin/bash
-# Tự nhận card NVIDIA trên máy đã cài và gợi ý cài driver (một lần)
+# 1) Máy không có GPU thật (vẽ bằng CPU): hạ mưa trên ảnh nền xuống mức Nhẹ, tắt giọt đọng. Làm một lần, cả phiên live.
+# 2) Máy đã cài có card NVIDIA: gợi ý cài driver (một lần).
+MARK_RAIN="$HOME/.config/rainos-rain-tuned"
+
+# Trả về 0 nếu máy đang vẽ đồ họa bằng CPU (không có GPU thật hoặc chưa có driver)
+software_render() {
+  [ -n "$RAINOS_FORCE_SOFTWARE" ] && return 0
+  # Có nút render DRM là có GPU (kể cả virtio-gpu, nhưng QEMU -vga std thì không có nút này)
+  ls /dev/dri/renderD* >/dev/null 2>&1 || return 0
+  # Có nút render nhưng Mesa vẫn dùng llvmpipe/softpipe thì cũng là vẽ bằng CPU
+  for t in eglinfo glxinfo; do
+    if command -v "$t" >/dev/null 2>&1; then
+      "$t" -B 2>/dev/null | grep -qiE 'llvmpipe|softpipe|swrast|software' && return 0
+      return 1
+    fi
+  done
+  return 1
+}
+
+tune_rain() {
+  [ -f "$MARK_RAIN" ] && return 0
+  [ -f "$HOME/.config/rainos-rain" ] && { mkdir -p "$HOME/.config"; touch "$MARK_RAIN"; return 0; }  # người dùng đã tự chỉnh
+  software_render || { mkdir -p "$HOME/.config"; touch "$MARK_RAIN"; return 0; }
+  # Chờ plasmashell sẵn sàng (tối đa 90 giây)
+  for _ in $(seq 1 45); do
+    gdbus call --session --dest org.kde.plasmashell --object-path /PlasmaShell \
+      --method org.kde.PlasmaShell.evaluateScript "1;" >/dev/null 2>&1 && break
+    sleep 2
+  done
+  /usr/local/bin/rainos-wallpaper level 1 || return 0
+  # Giọt nước đọng cũng nặng, tắt luôn trên máy yếu
+  gdbus call --session --dest org.kde.plasmashell --object-path /PlasmaShell --method org.kde.PlasmaShell.evaluateScript \
+    "desktops().forEach(function (d) { if (d.wallpaperPlugin !== 'org.rainos.rain') return; d.currentConfigGroup = ['Wallpaper', 'org.rainos.rain', 'General']; d.writeConfig('Droplets', false); });" >/dev/null 2>&1
+  mkdir -p "$HOME/.config"; touch "$MARK_RAIN"
+}
+tune_rain
+
+# Phần driver chỉ chạy trên máy đã cài, không chạy ở phiên live
 grep -qw 'boot=live' /proc/cmdline 2>/dev/null && exit 0
 
 MARK="$HOME/.config/rainos-gpu-check-done"

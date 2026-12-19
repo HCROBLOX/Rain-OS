@@ -3,10 +3,13 @@ panels().forEach(function (old) { old.remove(); });
 
 var bar = new Panel();
 bar.location = "bottom";
-bar.height = 48;
-bar.floating = false; // Windows 11: thanh dính sát đáy màn hình
+bar.height = 52;
+bar.floating = true;        // thanh nổi cách mép dưới, bo góc, như thanh tác vụ Windows 11 mới
 bar.lengthMode = "fill";
-bar.hiding = "none"; // Windows 11: thanh tác vụ luôn hiện
+bar.hiding = "none";        // luôn hiện
+try { bar.opacityMode = "translucent"; } catch (e) {}   // nền trong mờ, ăn với hiệu ứng làm mờ của KWin
+// Dự phòng nếu bản Plasma không có thuộc tính opacityMode: ghi thẳng khóa của panel (0 tự động, 1 đục, 2 trong mờ)
+try { bar.currentConfigGroup = ["General"]; bar.writeConfig("panelOpacity", 2); bar.currentConfigGroup = []; } catch (e) {}
 
 bar.addWidget("org.rainos.weather");
 bar.addWidget("org.rainos.lunar");
@@ -39,8 +42,12 @@ tasks.writeConfig("launchers", [
     "applications:org.kde.discover.desktop"
 ]);
 tasks.writeConfig("maxStripes", 1);          // một hàng biểu tượng như Windows 11
+tasks.writeConfig("iconSpacing", 2);         // biểu tượng thưa hơn, dễ bấm và dễ nhìn
+tasks.writeConfig("groupingStrategy", 2);    // gộp cửa sổ cùng ứng dụng vào một biểu tượng
 tasks.writeConfig("showToolTips", true);
 tasks.writeConfig("indicateAudioStreams", true);
+tasks.writeConfig("interactiveMute", true);  // bấm biểu tượng loa trên ứng dụng để tắt tiếng
+tasks.writeConfig("fill", false);            // biểu tượng gọn ở giữa, không kéo giãn hết thanh
 
 bar.addWidget("org.kde.plasma.panelspacer");
 bar.addWidget("org.kde.plasma.systemtray");

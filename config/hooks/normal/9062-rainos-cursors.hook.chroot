@@ -1,0 +1,38 @@
+#!/bin/sh
+# Con trỏ Rain Fish: tạo các tên phụ (symlink) cho bộ con trỏ gốc, rồi đặt làm con trỏ mặc định
+# của toàn hệ thống (GTK, Xwayland, SDDM). Ảnh nguồn nằm ở assets/cursors, sinh bằng tools/make_cursors.py.
+D=/usr/share/icons/RainFish/cursors
+[ -d "$D" ] || { echo "Rain OS: khong thay $D"; exit 0; }
+cd "$D" || exit 0
+link() { # link <tên gốc> <tên phụ>...
+  src="$1"; shift
+  for n in "$@"; do ln -sf "$src" "$n"; done
+}
+# Tên dạng mã hash chỉ giữ những tên đã đối chiếu với bộ Breeze (tools/check_cursors.py kiểm tra lại)
+link left_ptr    default arrow top_left_arrow
+link text        xterm ibeam
+link fleur       move all-scroll size_all grabbing closedhand dnd-move 4498f0e0c1937ffe01fd06f973665830 9081237383d90e509aa00f00170e968f fcf21c00b30f7e3f83fe0dfd12e71cff
+link hand2       pointer hand hand1 pointing_hand openhand grab 9d800788f1b08800ae810202380a0822 e29285e634086352946a0e7090d73106
+link alias       link dnd-link 3085a0e285430894940527032f8b26df 640fb0e74195791501fd1ed57b41487f a2a266d0498c3104214a47bd64ab0fc8
+link copy        dnd-copy 1081e37283d90000800003c07f3ef6bf 6407b0e94181790501fd1e167b474872 b66166c04f8c3109214a4fbd64a50fc8
+link zoom-in     zoom_in
+link zoom-out    zoom_out
+link question_arrow help whats_this left_ptr_help 5c6cd98b3f3ebcb1f9c7f1c204630408 d9ce0ab605698f320427677b458ad60b
+link crosshair   cross tcross cross_reverse diamond_cross
+link crosshair   cell plus
+link not-allowed crossed_circle forbidden no-drop dnd-none circle 03b6e0fcb3499374a867c041f52298f0
+link sb_h_double_arrow ew-resize col-resize h_double_arrow split_h size_hor left_side right_side e-resize w-resize
+link sb_v_double_arrow ns-resize row-resize v_double_arrow split_v size_ver top_side bottom_side n-resize s-resize 00008160000006810000408080010102
+link size_fdiag  nwse-resize top_left_corner bottom_right_corner nw-resize se-resize
+link size_bdiag  nesw-resize top_right_corner bottom_left_corner ne-resize sw-resize
+link wait        watch clock
+link progress    left_ptr_watch half-busy 08e8e1c95fe2fc01f976f1e063a24ccd 3ecb610c1bf2410f44200f48c40d3599 00000000000000020006000e7e9ffc3f
+# Xóa liên kết hỏng (tên nào trùng tên gốc đã có file thật thì giữ nguyên)
+for f in *; do [ -e "$f" ] || rm -f "$f"; done
+
+# Mặc định cho mọi ứng dụng không dùng cài đặt của Plasma
+if command -v update-alternatives >/dev/null 2>&1; then
+  update-alternatives --install /usr/share/icons/default/index.theme x-cursor-theme /usr/share/icons/RainFish/cursor.theme 90 || true
+  update-alternatives --set x-cursor-theme /usr/share/icons/RainFish/cursor.theme || true
+fi
+exit 0
