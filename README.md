@@ -134,7 +134,7 @@ Bản Linux tùy biến dựa trên Debian 13 (trixie) + KDE Plasma 6, build b�
 
 1. Vào Settings -> Pages của repo, ở mục Source chọn **GitHub Actions**.
 2. Vào Actions -> **Publish Rain OS site and repo** -> Run workflow.
-3. Trang web nằm ở `https://<tên-github>.github.io/Rain-OS/`. Nếu repo không phải HCROBLOX/Rain-OS, sửa địa chỉ trong `config/includes.chroot/etc/apt/sources.list.d/rainos.sources`.
+3. Trang web nằm ở `https://hcrblox.github.io/Rain-OS/`. Nếu repo không phải HCROBLOX/Rain-OS, sửa địa chỉ trong `config/includes.chroot/etc/apt/sources.list.d/rainos.sources`.
 4. Kho cập nhật mặc định tắt trên máy cài Rain OS, người dùng bật trong "Kho cập nhật Rain OS".
 
 Lưu ý: GitHub Releases giới hạn 2 GB mỗi file, nên khi bật `publish_release` workflow sẽ chia ISO thành nhiều phần (xem docs/RELEASE.md).
