@@ -3,7 +3,7 @@
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 
-VER="6.9.0"
+VER="6.9.1"
 # EDITION=full (mac dinh) hoac lite (bo Wine, LibreOffice, Thunderbird, VLC, game)
 EDITION="${EDITION:-full}"
 case "$EDITION" in full|lite) ;; *) echo "EDITION phai la full hoac lite"; exit 1 ;; esac

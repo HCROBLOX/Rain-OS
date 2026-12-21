@@ -1,5 +1,9 @@
 # Lịch sử phiên bản
 
+## 6.9.1
+
+- Boot test QEMU: bỏ thanh tác vụ khi so ảnh, hạ ngưỡng còn 60 điểm ảnh
+
 ## 6.9.0
 
 - Thêm lối tắt trên màn hình nền: Trình duyệt, Tệp, Cửa hàng, Ảnh, Máy tính bỏ túi, Ghi chú (biểu tượng theo bộ Fluent)

@@ -1,34 +1,34 @@
-# Rain OS 6.9.0
+# Rain OS 6.9.1
 
 Bản Linux tùy biến dựa trên Debian 13 (trixie) + KDE Plasma 6, build bằng live-build trên GitHub Actions.
 
-## Mới trong 6.9.0
+## Mới trong 6.9.1
 
 - Thêm sáu lối tắt ứng dụng trên màn hình nền
 
-## Có từ 6.9.0
+## Có từ 6.9.1
 
 - Biểu tượng màn hình nền xếp như Windows 11
 
-## Có từ 6.9.0
+## Có từ 6.9.1
 
 - Vá lỗi hook phông, kho cập nhật và lựa chọn menu Start
 
-## Có từ 6.9.0
+## Có từ 6.9.1
 
 - Menu Start kiểu Windows 11 (thử nghiệm), cửa sổ Máy tính, thiết lập lần đầu
 - Âm thanh Modern Minimal UI, tác giả cadecomposer, giấy phép CC BY-SA 4.0
 
-## Có từ 6.9.0
+## Có từ 6.9.1
 
 - Trang Cài đặt kiểu Windows 11
 
-## Có từ 6.9.0
+## Có từ 6.9.1
 
 - Trang Cài đặt kiểu Windows (Meta+I)
 - Lối tắt ứng dụng văn phòng, đọc PDF, Unikey trên màn hình nền
 
-## Có từ 6.9.0
+## Có từ 6.9.1
 
 - CI kiểm tra giao diện: cú pháp QML (`qmllint`), bộ con trỏ, layout thanh tác vụ; boot test QEMU xác nhận ảnh nền mưa nạp được và đang rơi
 - Tên hiệu ứng KWin được đối chiếu với KWin đang cài lúc build thay vì đặt theo trí nhớ
@@ -106,7 +106,7 @@ Bản Linux tùy biến dựa trên Debian 13 (trixie) + KDE Plasma 6, build b�
 
 1. Đẩy toàn bộ thư mục này lên repo GitHub, giữ nguyên cấu trúc.
 2. Vào tab Actions -> Build Rain OS -> Run workflow.
-3. Chờ khoảng 40-90 phút, tải `rainos-6.9.0-iso-full` (hoặc `-lite`) ở mục Artifacts. Chọn `edition = both` để build cả hai.
+3. Chờ khoảng 40-90 phút, tải `rainos-6.9.1-iso-full` (hoặc `-lite`) ở mục Artifacts. Chọn `edition = both` để build cả hai.
 
 ## Tài khoản và mật khẩu
 
