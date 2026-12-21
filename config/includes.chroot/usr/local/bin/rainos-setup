@@ -1,0 +1,15 @@
+#!/bin/bash
+# Thiết lập lần đầu trên máy đã cài: sáng hay tối, kiểu gõ, ứng dụng muốn cài
+MODE=$(zenity --list --title="Rain OS - Thiết lập (1/3)" --text="Chọn màu giao diện" --column=ID --column="Màu" \
+  --hide-column=1 --print-column=1 --width=380 --height=240 dark "Tối" light "Sáng") &&
+  [ -n "$MODE" ] && /usr/local/bin/rainos-theme win11 "$MODE"
+zenity --question --title="Rain OS - Thiết lập (2/3)" --width=380 \
+  --text="Gõ tiếng Việt đang dùng Unikey. Muốn đổi kiểu gõ (Telex, VNI) không?" \
+  --ok-label="Đổi" --cancel-label="Giữ nguyên" && fcitx5-configtool &
+wait
+APPS=$(zenity --list --checklist --title="Rain OS - Thiết lập (3/3)" --text="Chọn ứng dụng muốn cài" \
+  --column="Cài" --column=ID --column="Ứng dụng" --hide-column=2 --print-column=2 --separator=' ' --width=420 --height=340 \
+  FALSE com.valvesoftware.Steam "Steam" FALSE com.discordapp.Discord "Discord" FALSE com.obsproject.Studio "OBS Studio") || exit 0
+for id in $APPS; do
+  /usr/local/bin/rainos-flatpak "$id" "${id##*.}"
+done

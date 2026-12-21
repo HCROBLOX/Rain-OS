@@ -4,11 +4,9 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
+    # Chỉ tự đăng khi số phiên bản đổi, để một số không mang hai nội dung khác nhau
     paths:
-      - "site/**"
-      - "packaging/**"
-      - "config/includes.chroot/usr/**"
-      - ".github/workflows/pages.yml"
+      - "VERSION"
 
 permissions:
   contents: read
@@ -36,7 +34,7 @@ jobs:
 
       - name: Build rainos-branding package
         run: |
-          VER=6.4.1
+          VER=6.7.1
           PKG=pkg/rainos-branding
           mkdir -p "$PKG/DEBIAN" "$PKG/usr/share"
           cp -r config/includes.chroot/usr/share/rainos "$PKG/usr/share/"
@@ -45,11 +43,18 @@ jobs:
           cp -r config/includes.chroot/usr/share/backgrounds/rainos "$PKG/usr/share/backgrounds/"
           cp config/includes.chroot/usr/share/backgrounds/rainos.png "$PKG/usr/share/backgrounds/"
           sed "s/@VERSION@/$VER/" packaging/rainos-branding/control > "$PKG/DEBIAN/control"
+          # Ảnh nền mưa, con trỏ Rain Fish và màn hình đăng nhập
+          cp -r config/includes.chroot/usr/share/plasma/wallpapers "$PKG/usr/share/plasma/"
+          mkdir -p "$PKG/usr/share/icons" "$PKG/usr/share/sddm/themes"
+          cp -r config/includes.chroot/usr/share/icons/RainFish "$PKG/usr/share/icons/"
+          cp -r config/includes.chroot/usr/share/sddm/themes/rainos "$PKG/usr/share/sddm/themes/"
+          # Tạo các tên phụ của con trỏ ngay trong gói (cùng danh sách với hook lúc build ISO)
+          sed "s|^D=.*|D=$PWD/$PKG/usr/share/icons/RainFish/cursors|; /^# Mặc định cho mọi ứng dụng/,\$d" config/hooks/normal/9062-rainos-cursors.hook.chroot | sh
           dpkg-deb --build --root-owner-group "$PKG" "rainos-branding_${VER}_all.deb"
 
       - name: Build rainos-release package
         run: |
-          VER=6.4.1
+          VER=6.7.1
           PKG=pkg/rainos-release
           mkdir -p "$PKG/DEBIAN" "$PKG/usr/share/rainos"
           echo "$VER" > "$PKG/usr/share/rainos/VERSION"
@@ -60,11 +65,13 @@ jobs:
 
       - name: Build rainos-tools package
         run: |
-          VER=6.4.1
+          VER=6.7.1
           PKG=pkg/rainos-tools
           mkdir -p "$PKG/DEBIAN" "$PKG/usr/local"
           cp -r config/includes.chroot/usr/local/bin "$PKG/usr/local/"
           chmod 755 "$PKG"/usr/local/bin/*
+          mkdir -p "$PKG/usr/share/applications"
+          cp config/includes.chroot/usr/share/applications/rainos-*.desktop "$PKG/usr/share/applications/"
           sed "s/@VERSION@/$VER/; s/rainos-release/rainos-tools/; s/^Description: .*/Description: Rain OS tools (Rain Center, games, updater scripts)/" packaging/rainos-release/control | \
             awk 'BEGIN{d=0} /^Description:/{print; d=1; print " Scripts and tools of Rain OS, updated from the Rain OS repository."; next} d==1 && /^ /{next} {print}' > "$PKG/DEBIAN/control"
           dpkg-deb --build --root-owner-group "$PKG" "rainos-tools_${VER}_all.deb"

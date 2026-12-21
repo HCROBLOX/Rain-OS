@@ -3,7 +3,7 @@
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 
-VER="6.4.1"
+VER="6.7.1"
 # EDITION=full (mac dinh) hoac lite (bo Wine, LibreOffice, Thunderbird, VLC, game)
 EDITION="${EDITION:-full}"
 case "$EDITION" in full|lite) ;; *) echo "EDITION phai la full hoac lite"; exit 1 ;; esac
@@ -155,7 +155,7 @@ check() {
   if [ -e "chroot/$1" ]; then echo "OK   $1" >> "$REPORT"; else echo "THIEU $1" >> "$REPORT"; fi
 }
 for f in usr/bin/firefox-esr usr/bin/calamares usr/bin/startplasma-x11 usr/bin/sddm \
-         usr/local/bin/rainos-center usr/local/bin/rainos-quick usr/local/bin/rainos-weather usr/local/bin/rainos-raincatch usr/local/bin/rainos-mirror \
+         usr/local/bin/rainos-center usr/local/bin/rainos-settings usr/local/bin/rainos-thispc usr/local/bin/rainos-setup usr/local/bin/rainos-startmenu usr/local/bin/rainos-quick usr/local/bin/rainos-weather usr/local/bin/rainos-raincatch usr/local/bin/rainos-mirror \
          usr/share/plasma/look-and-feel/org.rainos.desktop/metadata.json usr/share/sounds/rainos/login.wav \
          usr/share/grub/themes/rainos/theme.txt usr/share/doc/rainos/windows-apps.txt \
          usr/share/backgrounds/rainos/rain-os.png usr/share/icons/RainFish/cursors/left_ptr usr/share/plasma/wallpapers/org.rainos.rain/metadata.json usr/local/bin/rainos-wallpaper usr/local/bin/rainos-search usr/local/bin/rainos-taskview usr/local/bin/rainos-winx usr/local/bin/rainos-widgets usr/local/bin/rainos-snap \

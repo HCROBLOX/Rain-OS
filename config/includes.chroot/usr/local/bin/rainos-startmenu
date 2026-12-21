@@ -1,0 +1,18 @@
+#!/bin/bash
+# Đổi nút Start giữa menu KDE (mặc định) và menu kiểu Windows 11 (thử nghiệm). Dùng: rainos-startmenu [win11|classic]
+CHOICE="$1"
+if [ -z "$CHOICE" ]; then
+  CHOICE=$(zenity --list --title="Rain OS - Menu Start" --column=ID --column="Kiểu menu" --hide-column=1 --print-column=1 \
+    --width=420 --height=240 win11 "Kiểu Windows 11 (thử nghiệm)" classic "Menu KDE mặc định") || exit 0
+fi
+case "$CHOICE" in
+  win11) NEW=menu.11.next; OLD=org.kde.plasma.kickoff
+         [ -d /usr/share/plasma/plasmoids/menu.11.next ] || { zenity --error --text="Bản này chưa có menu kiểu Windows 11."; exit 1; } ;;
+  classic) NEW=org.kde.plasma.kickoff; OLD=menu.11.next ;;
+  *) echo "Dung: rainos-startmenu [win11|classic]" >&2; exit 2 ;;
+esac
+# Thêm nút mới vào đúng vị trí nút cũ rồi mới xóa nút cũ
+mkdir -p "$HOME/.config"; echo "$CHOICE" > "$HOME/.config/rainos-startmenu"
+JS="panels().forEach(function (p) { p.widgets('$OLD').forEach(function (w) { var i = w.index; var n = p.addWidget('$NEW'); if (!n) return; n.index = i; n.currentConfigGroup = ['General']; n.writeConfig('icon', '/usr/share/rainos/icon-128.png'); w.remove(); }); });"
+gdbus call --session --dest org.kde.plasmashell --object-path /PlasmaShell \
+  --method org.kde.PlasmaShell.evaluateScript "$JS" >/dev/null

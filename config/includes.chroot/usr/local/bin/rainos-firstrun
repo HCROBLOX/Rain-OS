@@ -32,9 +32,30 @@ fi
 if [ ! -f "$HOME/.config/rainos-icons-done" ]; then
   D="$(xdg-user-dir DESKTOP 2>/dev/null)"; D="${D:-$HOME/Desktop}"
   mkdir -p "$D"
-  printf '[Desktop Entry]\nType=Link\nName=Máy tính\nIcon=computer\nURL=file:///\n' > "$D/computer.desktop"
+  printf '[Desktop Entry]\nType=Application\nName=Máy tính\nIcon=computer\nExec=/usr/local/bin/rainos-thispc\n' > "$D/computer.desktop"
   printf '[Desktop Entry]\nType=Link\nName=Thùng rác\nIcon=user-trash\nURL=trash:/\n' > "$D/trash.desktop"
+  chmod +x "$D/computer.desktop"
   touch "$HOME/.config/rainos-icons-done"
+fi
+
+# Lối tắt ứng dụng trên màn hình nền (một lần, đánh dấu riêng để máy nâng cấp cũng có).
+# Ứng dụng nào chưa cài (ví dụ bản lite không có LibreOffice) thì bỏ qua.
+if [ ! -f "$HOME/.config/rainos-shortcuts-done" ]; then
+  D="$(xdg-user-dir DESKTOP 2>/dev/null)"; D="${D:-$HOME/Desktop}"
+  mkdir -p "$D"
+  shortcut() { # shortcut <tên file> <tên hiện> <lệnh cần có> <Exec> <biểu tượng>
+    command -v "$3" >/dev/null 2>&1 || return 0
+    printf '[Desktop Entry]\nType=Application\nName=%s\nExec=%s\nIcon=%s\nTerminal=false\n' "$2" "$4" "$5" > "$D/$1.desktop"
+    chmod +x "$D/$1.desktop"
+    gio set "$D/$1.desktop" metadata::trusted true 2>/dev/null
+  }
+  shortcut rainos-calc    "Bảng tính"   libreoffice "libreoffice --calc"    libreoffice-calc
+  shortcut rainos-writer  "Văn bản"     libreoffice "libreoffice --writer"  libreoffice-writer
+  shortcut rainos-impress "Trình chiếu" libreoffice "libreoffice --impress" libreoffice-impress
+  shortcut rainos-pdf     "Đọc PDF"     okular      "okular %U"             okular
+  shortcut rainos-unikey  "Unikey"      fcitx5-configtool "fcitx5-configtool" fcitx
+  shortcut rainos-setting "Cài đặt"     rainos-settings "/usr/local/bin/rainos-settings" preferences-system
+  touch "$HOME/.config/rainos-shortcuts-done"
 fi
 
 [ -f "$MARK" ] && exit 0
@@ -48,3 +69,8 @@ if command -v flatpak >/dev/null 2>&1; then
 fi
 
 touch "$MARK"
+
+# Thiết lập lần đầu, chỉ trên máy đã cài (không chạy ở phiên live)
+if ! grep -qw 'boot=live' /proc/cmdline 2>/dev/null; then
+  /usr/local/bin/rainos-setup
+fi

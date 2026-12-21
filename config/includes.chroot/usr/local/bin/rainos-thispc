@@ -1,0 +1,68 @@
+#!/usr/bin/python3
+"""Máy tính của tôi: các ổ đĩa kèm thanh dung lượng, bấm để mở trong Dolphin."""
+import os
+import shutil
+import subprocess
+
+SKIP = ("/boot", "/run/live", "/usr/lib/live")
+
+
+def parse_mounts(text):
+    """Từ nội dung /proc/mounts lấy các điểm gắn là ổ đĩa thật, mỗi thiết bị một lần."""
+    seen, result = set(), []
+    for line in text.splitlines():
+        parts = line.split()
+        if len(parts) < 2:
+            continue
+        dev, path = parts[0], parts[1].replace("\\040", " ")
+        if not dev.startswith("/dev/") or dev.startswith("/dev/loop") or dev in seen:
+            continue
+        if path.startswith(SKIP):
+            continue
+        seen.add(dev)
+        result.append(path)
+    return result
+
+
+def main():
+    import gi
+    gi.require_version("Gtk", "3.0")
+    from gi.repository import Gtk
+
+    with open("/proc/mounts") as f:
+        mounts = parse_mounts(f.read())
+    if os.path.expanduser("~") not in mounts:
+        mounts.append(os.path.expanduser("~"))
+
+    win = Gtk.Window(title="Máy tính")
+    win.set_default_size(560, 380)
+    win.connect("destroy", Gtk.main_quit)
+    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+    box.set_border_width(20)
+    scroll = Gtk.ScrolledWindow()
+    scroll.add(box)
+    win.add(scroll)
+    for path in mounts:
+        try:
+            use = shutil.disk_usage(path)
+        except OSError:
+            continue
+        name = "Ổ hệ thống" if path == "/" else os.path.basename(path) or path
+        if path == os.path.expanduser("~"):
+            name = "Thư mục cá nhân"
+        col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        col.pack_start(Gtk.Label(label=name, xalign=0), False, False, 0)
+        bar = Gtk.ProgressBar()
+        bar.set_fraction(use.used / use.total if use.total else 0)
+        col.pack_start(bar, False, False, 0)
+        col.pack_start(Gtk.Label(label="Còn trống %.1f GB trên %.1f GB" % (use.free / 1e9, use.total / 1e9), xalign=0), False, False, 0)
+        btn = Gtk.Button()
+        btn.add(col)
+        btn.connect("clicked", lambda _w, p=path: subprocess.Popen(["dolphin", p]))
+        box.pack_start(btn, False, False, 0)
+    win.show_all()
+    Gtk.main()
+
+
+if __name__ == "__main__":
+    main()

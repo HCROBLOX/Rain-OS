@@ -39,7 +39,7 @@ if grep -q '^Enabled: no' "$F"; then
     fi
   fi
   konsole -e bash -c \
-    "{ [ -z '$TMP' ] || sudo install -D -m 644 '$TMP' '$KEY'; } && sudo sed -i 's/^Enabled: no/Enabled: yes/' '$F' && sudo apt update; [ -z '$TMP' ] || rm -f '$TMP'; echo; read -r -p 'Enter'"
+    "{ [ -z '$TMP' ] || sudo install -D -m 644 '$TMP' '$KEY'; } && sudo sed -i 's/^Enabled: no/Enabled: yes/' '$F' && sudo apt update && sudo apt install rainos-release rainos-branding rainos-tools; [ -z '$TMP' ] || rm -f '$TMP'; echo; read -r -p 'Enter'"
 else
   if zenity --question --title="Rain OS" --text="Tắt kho cập nhật Rain OS?" \
     --ok-label="Tắt" --cancel-label="Hủy"; then

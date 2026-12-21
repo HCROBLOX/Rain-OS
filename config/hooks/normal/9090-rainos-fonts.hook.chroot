@@ -40,19 +40,6 @@ LookAndFeelPackage=org.rainos.desktop
 SingleClick=false
 EOT
 fi
-[General]
-font=$(qf "$UI" 10 400)
-menuFont=$(qf "$UI" 10 400)
-toolBarFont=$(qf "$UI" 10 400)
-smallestReadableFont=$(qf "$UI" 8 400)
-fixed=$(qf "$MONO" 10 400)
-
-[WM]
-activeFont=$(qf "$UI" 10 600)
-
-[KDE]
-LookAndFeelPackage=org.rainos.desktop
-EOT
 
 [ -f /etc/sddm.conf.d/rainos.conf ] && sed -i "s|^Font=.*|Font=$UI,11|" /etc/sddm.conf.d/rainos.conf
 P=/usr/share/konsole/RainOS.profile

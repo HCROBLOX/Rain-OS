@@ -1,0 +1,219 @@
+#!/usr/bin/python3
+"""Cài đặt Rain OS: kiểu Windows 11 (mục bên trái, thẻ bên phải), bấm vào mở đúng phần cài đặt của KDE."""
+import getpass
+import os
+import shutil
+import subprocess
+import sys
+import unicodedata
+
+BIN = "/usr/local/bin/"
+
+# (biểu tượng, tên, mô tả, [(tên mục, "kcm:<id>" hoặc lệnh)])
+CATEGORIES = [
+    ("computer-laptop", "Hệ thống", "Màn hình, âm thanh, thông báo, nguồn", [
+        ("Màn hình", "kcm:kcm_kscreen"), ("Âm thanh", "kcm:kcm_pulseaudio"),
+        ("Thông báo", "kcm:kcm_notifications"), ("Nguồn và pin", "kcm:kcm_powerdevilprofilesconfig"),
+        ("Thông tin máy", "kcm:kcm_about-distro")]),
+    ("preferences-devices-printer", "Thiết bị", "Bluetooth, máy in, chuột, bàn phím", [
+        ("Bluetooth", "kcm:kcm_bluetooth"), ("Máy in", "kcm:kcm_printer_manager"),
+        ("Chuột", "kcm:kcm_mouse"), ("Bàn phím", "kcm:kcm_keyboard"),
+        ("Tay cầm chơi game", "kcm:kcm_gamecontroller")]),
+    ("smartphone", "Điện thoại", "Liên kết Android, iPhone", [
+        ("KDE Connect", "kcm:kcm_kdeconnect")]),
+    ("preferences-system-network", "Mạng và Internet", "Wi-Fi, mạng dây, VPN", [
+        ("Kết nối mạng", "kcm:kcm_networkmanagement")]),
+    ("preferences-desktop-theme", "Cá nhân hóa", "Ảnh nền, khóa màn hình, màu sắc", [
+        ("Ảnh nền mưa", BIN + "rainos-wallpaper-picker"), ("Sáng hoặc tối", BIN + "rainos-theme"),
+        ("Kiểu menu Start", BIN + "rainos-startmenu"),
+        ("Kiểu giao diện", BIN + "rainos-layout"), ("Màu sắc", "kcm:kcm_colors"),
+        ("Khóa màn hình", "kcm:kcm_screenlocker")]),
+    ("preferences-desktop-default-applications", "Ứng dụng", "Cài, gỡ, ứng dụng mặc định", [
+        ("Cài và gỡ ứng dụng", "plasma-discover"), ("Ứng dụng mặc định", "kcm:kcm_componentchooser")]),
+    ("system-users", "Tài khoản", "Người dùng, ảnh đại diện, mật khẩu", [
+        ("Người dùng", "kcm:kcm_users")]),
+    ("preferences-desktop-locale", "Thời gian và ngôn ngữ", "Ngày giờ, vùng, bộ gõ", [
+        ("Ngày và giờ", "kcm:kcm_clock"), ("Ngôn ngữ và vùng", BIN + "rainos-language"),
+        ("Bộ gõ Unikey", "fcitx5-configtool")]),
+    ("applications-games", "Trò chơi", "Steam, driver đồ họa, hiệu năng", [
+        ("Steam", BIN + "rainos-flatpak com.valvesoftware.Steam Steam"),
+        ("Driver đồ họa", BIN + "rainos-drivers"), ("Chế độ hiệu năng", BIN + "rainos-power")]),
+    ("preferences-desktop-accessibility", "Trợ năng", "Hỗ trợ tiếp cận", [
+        ("Trợ năng", "kcm:kcm_access"), ("Hiệu ứng đồ họa", BIN + "rainos-effects")]),
+    ("system-search", "Tìm kiếm", "Tìm tệp, kết quả tìm kiếm", [
+        ("Lập chỉ mục tệp", "kcm:kcm_baloofile"), ("Kết quả tìm kiếm", "kcm:kcm_plasmasearch")]),
+    ("preferences-security", "Quyền riêng tư", "Tường lửa, lịch sử gần đây", [
+        ("Tường lửa", "gufw"), ("Lịch sử gần đây", "kcm:kcm_recentFiles")]),
+    ("system-software-update", "Cập nhật và bảo mật", "Cập nhật, điểm khôi phục, sao lưu", [
+        ("Cập nhật", BIN + "rainos-update"), ("Điểm khôi phục", BIN + "rainos-snapshot"),
+        ("Sao lưu", "timeshift-launcher")]),
+]
+
+
+def fold(text):
+    """Bỏ dấu để gõ không dấu vẫn tìm được."""
+    text = unicodedata.normalize("NFD", text.lower().replace("đ", "d"))
+    return "".join(c for c in text if not unicodedata.combining(c))
+
+
+def installed_kcms():
+    """Hỏi KDE đang cài có những mục nào, không đoán theo tên."""
+    try:
+        out = subprocess.run(["kcmshell6", "--list"], capture_output=True, text=True, timeout=20).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return set()
+    return {line.split()[0] for line in out.splitlines() if line.strip().startswith("kcm")}
+
+
+def available(categories, kcms, exists=shutil.which):
+    """Bỏ mục không chạy được và nhóm rỗng."""
+    result = []
+    for icon, name, desc, items in categories:
+        keep = [(n, c) for n, c in items
+                if (c[4:] in kcms if c.startswith("kcm:") else exists(c.split()[0]))]
+        if keep:
+            result.append((icon, name, desc, keep))
+    return result
+
+
+def main():
+    import gi
+    gi.require_version("Gtk", "3.0")
+    from gi.repository import Gdk, Gtk
+
+    css = Gtk.CssProvider()
+    css.load_from_data(b"""
+    window, scrolledwindow, viewport, list { background-color: #08111f; }
+    label { color: #ffffff; }
+    label.desc { color: #8aa3c8; font-size: 12px; }
+    label.title { font-size: 26px; font-weight: bold; }
+    row { border-radius: 6px; padding: 8px 10px; margin: 1px 8px; border-left: 3px solid transparent; }
+    row:hover { background-color: #0b1426; }
+    row:selected { background-color: #13264a; border-left-color: #4db8ff; }
+    button.card { background-image: none; background-color: #0b1426; border: 1px solid #1c2c4a;
+                  box-shadow: none; border-radius: 8px; padding: 14px 16px; }
+    button.card:hover { background-color: #13264a; }
+    image { color: #4db8ff; }
+    entry { background-color: #0b1426; color: #ffffff; border: 1px solid #1c2c4a;
+            border-bottom: 2px solid #4db8ff; border-radius: 6px; padding: 6px 10px; }
+    """)
+    Gtk.StyleContext.add_provider_for_screen(
+        Gdk.Screen.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+
+    cats = available(CATEGORIES, installed_kcms())
+
+    def run(cmd):
+        args = ["kcmshell6", cmd[4:]] if cmd.startswith("kcm:") else cmd.split()
+        try:
+            subprocess.Popen(args, start_new_session=True)
+        except OSError as exc:
+            print(exc, file=sys.stderr)
+
+    def label(text, style=None):
+        w = Gtk.Label(label=text, xalign=0)
+        w.set_line_wrap(True)
+        if style:
+            w.get_style_context().add_class(style)
+        return w
+
+    def image(icon, size=Gtk.IconSize.LARGE_TOOLBAR):
+        return Gtk.Image.new_from_icon_name(icon, size)
+
+    def card(icon, name, desc, cmd):
+        btn = Gtk.Button()
+        btn.get_style_context().add_class("card")
+        row = Gtk.Box(spacing=16)
+        row.pack_start(image(icon), False, False, 0)
+        col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        col.set_valign(Gtk.Align.CENTER)
+        col.pack_start(label(name), False, False, 0)
+        if desc:
+            col.pack_start(label(desc, "desc"), False, False, 0)
+        row.pack_start(col, True, True, 0)
+        row.pack_end(image("go-next", Gtk.IconSize.MENU), False, False, 0)
+        btn.add(row)
+        btn.connect("clicked", lambda _w: run(cmd))
+        return btn
+
+    win = Gtk.Window(title="Cài đặt")
+    win.set_default_size(1100, 700)
+    win.set_position(Gtk.WindowPosition.CENTER)
+    win.connect("destroy", Gtk.main_quit)
+    outer = Gtk.Box()
+    win.add(outer)
+
+    # Cột trái: tài khoản, ô tìm kiếm, danh sách mục
+    side = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+    side.set_size_request(290, -1)
+    side.set_margin_top(20)
+    who = Gtk.Box(spacing=12)
+    who.set_margin_start(20)
+    who.pack_start(image("avatar-default", Gtk.IconSize.DIALOG), False, False, 0)
+    names = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+    names.set_valign(Gtk.Align.CENTER)
+    names.pack_start(label(getpass.getuser()), False, False, 0)
+    names.pack_start(label("Tài khoản trên máy này", "desc"), False, False, 0)
+    who.pack_start(names, False, False, 0)
+    side.pack_start(who, False, False, 0)
+
+    search = Gtk.SearchEntry()
+    search.set_placeholder_text("Tìm một cài đặt")
+    search.set_margin_start(16)
+    search.set_margin_end(16)
+    side.pack_start(search, False, False, 0)
+
+    nav = Gtk.ListBox()
+    for icon, name, _desc, _items in cats:
+        row = Gtk.Box(spacing=12)
+        row.pack_start(image(icon, Gtk.IconSize.MENU), False, False, 0)
+        row.pack_start(label(name), True, True, 0)
+        nav.add(row)
+    nav_scroll = Gtk.ScrolledWindow()
+    nav_scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+    nav_scroll.add(nav)
+    side.pack_start(nav_scroll, True, True, 0)
+    outer.pack_start(side, False, False, 0)
+
+    # Bên phải: tiêu đề lớn và các thẻ
+    content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+    content.set_border_width(32)
+    scroll = Gtk.ScrolledWindow()
+    scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+    scroll.add(content)
+    outer.pack_start(scroll, True, True, 0)
+
+    def show(title, cards):
+        for child in content.get_children():
+            child.destroy()
+        head = label(title, "title")
+        head.set_margin_bottom(14)
+        content.pack_start(head, False, False, 0)
+        for w in cards:
+            content.pack_start(w, False, False, 0)
+        content.show_all()
+
+    def on_select(_box, row):
+        if row is None or search.get_text().strip():
+            return
+        _icon, name, desc, items = cats[row.get_index()]
+        show(name, [card(_icon, n, desc if len(items) == 1 else "", c) for n, c in items])
+
+    def on_search(entry):
+        q = fold(entry.get_text().strip())
+        if not q:
+            on_select(nav, nav.get_selected_row())
+            return
+        found = [card(i, n, cat, c)
+                 for i, cat, _d, items in cats for n, c in items if q in fold(n + " " + cat)]
+        show("Kết quả tìm kiếm" if found else "Không tìm thấy", found)
+
+    nav.connect("row-selected", on_select)
+    search.connect("search-changed", on_search)
+    if cats:
+        nav.select_row(nav.get_row_at_index(0))
+    win.show_all()
+    Gtk.main()
+
+
+if __name__ == "__main__":
+    main()

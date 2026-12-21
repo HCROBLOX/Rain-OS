@@ -1,8 +1,26 @@
-# Rain OS 6.4.1
+# Rain OS 6.7.1
 
 Bản Linux tùy biến dựa trên Debian 13 (trixie) + KDE Plasma 6, build bằng live-build trên GitHub Actions.
 
-## Mới trong 6.4.1
+## Mới trong 6.7.1
+
+- Vá lỗi hook phông, kho cập nhật và lựa chọn menu Start
+
+## Có từ 6.7.1
+
+- Menu Start kiểu Windows 11 (thử nghiệm), cửa sổ Máy tính, thiết lập lần đầu
+- Âm thanh Modern Minimal UI, tác giả cadecomposer, giấy phép CC BY-SA 4.0
+
+## Có từ 6.7.1
+
+- Trang Cài đặt kiểu Windows 11
+
+## Có từ 6.7.1
+
+- Trang Cài đặt kiểu Windows (Meta+I)
+- Lối tắt ứng dụng văn phòng, đọc PDF, Unikey trên màn hình nền
+
+## Có từ 6.7.1
 
 - CI kiểm tra giao diện: cú pháp QML (`qmllint`), bộ con trỏ, layout thanh tác vụ; boot test QEMU xác nhận ảnh nền mưa nạp được và đang rơi
 - Tên hiệu ứng KWin được đối chiếu với KWin đang cài lúc build thay vì đặt theo trí nhớ
@@ -80,7 +98,7 @@ Bản Linux tùy biến dựa trên Debian 13 (trixie) + KDE Plasma 6, build b�
 
 1. Đẩy toàn bộ thư mục này lên repo GitHub, giữ nguyên cấu trúc.
 2. Vào tab Actions -> Build Rain OS -> Run workflow.
-3. Chờ khoảng 40-90 phút, tải `rainos-6.4.1-iso-full` (hoặc `-lite`) ở mục Artifacts. Chọn `edition = both` để build cả hai.
+3. Chờ khoảng 40-90 phút, tải `rainos-6.7.1-iso-full` (hoặc `-lite`) ở mục Artifacts. Chọn `edition = both` để build cả hai.
 
 ## Tài khoản và mật khẩu
 
@@ -116,7 +134,7 @@ Bản Linux tùy biến dựa trên Debian 13 (trixie) + KDE Plasma 6, build b�
 
 1. Vào Settings -> Pages của repo, ở mục Source chọn **GitHub Actions**.
 2. Vào Actions -> **Publish Rain OS site and repo** -> Run workflow.
-3. Trang web nằm ở `https://HCROBLOX.github.io/Rain-OS/`. Nếu repo không phải HCROBLOX/Rain-OS, sửa địa chỉ trong `config/includes.chroot/etc/apt/sources.list.d/rainos.sources`.
+3. Trang web nằm ở `https://<tên-github>.github.io/Rain-OS/`. Nếu repo không phải HCROBLOX/Rain-OS, sửa địa chỉ trong `config/includes.chroot/etc/apt/sources.list.d/rainos.sources`.
 4. Kho cập nhật mặc định tắt trên máy cài Rain OS, người dùng bật trong "Kho cập nhật Rain OS".
 
 Lưu ý: GitHub Releases giới hạn 2 GB mỗi file, nên khi bật `publish_release` workflow sẽ chia ISO thành nhiều phần (xem docs/RELEASE.md).

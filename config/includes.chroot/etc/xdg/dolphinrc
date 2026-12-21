@@ -7,6 +7,13 @@ ShowFullPath=false
 ShowStatusBar=FullWidth
 GlobalViewProps=true
 
+[ContextMenu]
+ShowAddToPlaces=false
+ShowOpenInNewTab=false
+ShowOpenInNewWindow=false
+ShowSortBy=true
+ShowViewMode=true
+
 [MainWindow]
 MenuBar=Disabled
 ToolBarsMovable=Disabled

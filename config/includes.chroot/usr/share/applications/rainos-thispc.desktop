@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=This PC
+Name[vi]=Máy tính
+Exec=/usr/local/bin/rainos-thispc
+Icon=computer
+Terminal=false
+Categories=System;
+OnlyShowIn=KDE;

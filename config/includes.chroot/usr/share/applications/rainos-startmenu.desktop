@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Start menu style
+Name[vi]=Kiểu menu Start
+Exec=/usr/local/bin/rainos-startmenu
+Icon=start-here-kde
+Terminal=false
+Categories=System;
+OnlyShowIn=KDE;

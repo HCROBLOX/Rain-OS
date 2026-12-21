@@ -21,3 +21,8 @@ if ! gdbus call --session --dest org.kde.plasmashell --object-path /PlasmaShell 
   zenity --error --title="Rain OS" --text="Không đổi được bố cục. Hãy chạy lại khi đang ở phiên Plasma." 2>/dev/null
   exit 1
 fi
+
+# Dựng lại panel thì nút Start trở về menu KDE: đặt lại menu Windows 11 nếu người dùng đã chọn
+if [ "$PICK" = win11 ] && [ "$(cat "$HOME/.config/rainos-startmenu" 2>/dev/null)" = win11 ]; then
+  /usr/local/bin/rainos-startmenu win11
+fi

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Settings
+Name[vi]=Cài đặt
+Comment=Cài đặt Rain OS (Meta+I)
+Exec=/usr/local/bin/rainos-settings
+Icon=preferences-system
+Terminal=false
+Categories=System;Settings;
+OnlyShowIn=KDE;

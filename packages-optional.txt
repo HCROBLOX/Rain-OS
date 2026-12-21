@@ -41,6 +41,7 @@ plymouth-label
 libreoffice-writer
 libreoffice-calc
 libreoffice-impress
+okular
 thunderbird
 vlc
 transmission-gtk

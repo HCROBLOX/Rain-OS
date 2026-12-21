@@ -1,5 +1,38 @@
 # Lịch sử phiên bản
 
+## 6.7.1
+
+Bản vá lỗi.
+
+- Xóa đoạn thừa trong hook phông 9090 gây lỗi "not found" lúc build
+- Trang kho chỉ tự đăng khi đổi `VERSION`
+- Gói cập nhật có thêm ảnh nền mưa, con trỏ Rain Fish, màn hình đăng nhập và các mục menu; bật kho thì được mời cài ba gói Rain OS (trước đây không có bước nào cài chúng)
+- Đổi kiểu giao diện không còn làm mất lựa chọn menu Start Windows 11
+- Trang Cài đặt đọc được danh sách mục kể cả khi dòng có thụt đầu
+
+## 6.7.0
+
+- Thử nghiệm: menu Start kiểu Windows 11 (Menu 11 Next, GPL-2.0+), bật trong Cài đặt, Cá nhân hóa, Kiểu menu Start. Chưa đặt mặc định vì bản gốc yêu cầu Plasma 6.5 còn Debian 13 dùng Plasma 6.3
+- Cửa sổ Máy tính: ổ đĩa kèm thanh dung lượng
+- Menu chuột phải của Dolphin gọn hơn
+- Thiết lập lần đầu trên máy đã cài: sáng tối, kiểu gõ, ứng dụng
+- Âm thanh Modern Minimal UI của cadecomposer (CC BY-SA 4.0, https://github.com/cadecomposer/modern-minimal-ui-sounds)
+- Chưa kiểm tra trên Plasma thật
+
+## 6.6.0
+
+- Trang Cài đặt đổi sang kiểu Windows 11: tài khoản, ô tìm kiếm và danh sách mục ở bên trái; tiêu đề lớn và các thẻ bo góc ở bên phải
+- Chưa kiểm tra trên Plasma thật
+
+## 6.5.0
+
+Cài đặt và màn hình nền kiểu Windows.
+
+- Công cụ mới `rainos-settings` (Meta+I, menu Meta+X): trang cài đặt chia 13 mục, có ô tìm kiếm gõ không dấu. Chỉ hiện mục mà KDE đang cài thật sự có (`kcmshell6 --list`)
+- Lối tắt trên màn hình nền: Bảng tính, Văn bản, Trình chiếu (LibreOffice, bản full), Đọc PDF (Okular), Unikey, Cài đặt
+- Thêm gói tùy chọn `okular`
+- Chưa kiểm tra trên Plasma thật: cần build ISO và xem thử
+
 ## 6.4.1
 
 Làm theo danh sách kiểm tra sau bản 6.4.0: bắt lỗi giao diện sớm bằng CI, mưa nhẹ hơn trên máy yếu, bổ sung con trỏ.

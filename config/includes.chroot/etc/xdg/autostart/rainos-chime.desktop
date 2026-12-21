@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=Rain OS Chime
-Exec=sh -c 'sleep 3; paplay /usr/share/sounds/rainos/login.wav 2>/dev/null || aplay -q /usr/share/sounds/rainos/login.wav 2>/dev/null'
+Exec=sh -c 'sleep 3; f=/usr/share/sounds/modern-minimal-ui/stereo/desktop-login.oga; [ -f "$f" ] || f=/usr/share/sounds/rainos/login.wav; paplay "$f" 2>/dev/null'
 OnlyShowIn=KDE;
 X-GNOME-Autostart-enabled=true
 NoDisplay=true

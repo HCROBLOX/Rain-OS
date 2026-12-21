@@ -5,7 +5,7 @@ ROWS=()
 add() { ROWS+=("$1" "$2"); }
 have plasma-discover      && add apps     "Ứng dụng đã cài (Cửa hàng)"
 have rainos-center        && add center   "Trung tâm Rain"
-have systemsettings       && add settings "Cài đặt hệ thống"
+have rainos-settings      && add settings "Cài đặt"
 have plasma-systemmonitor && add taskmgr  "Trình quản lý tác vụ"
 have partitionmanager     && add disks    "Quản lý ổ đĩa"
 have dolphin              && add files    "Trình quản lý tệp"
@@ -27,7 +27,7 @@ kde_session() {  # $1 = phương thức của org.kde.Shutdown, $2 = lệnh syst
 case "$PICK" in
   apps)     exec plasma-discover ;;
   center)   exec rainos-center ;;
-  settings) exec systemsettings ;;
+  settings) exec rainos-settings ;;
   taskmgr)  exec plasma-systemmonitor ;;
   disks)    exec partitionmanager ;;
   files)    exec dolphin ;;
