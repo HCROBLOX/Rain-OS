@@ -1,5 +1,15 @@
 # Lịch sử phiên bản
 
+## 6.9.0
+
+- Thêm lối tắt trên màn hình nền: Trình duyệt, Tệp, Cửa hàng, Ảnh, Máy tính bỏ túi, Ghi chú (biểu tượng theo bộ Fluent)
+- Chưa kiểm tra trên Plasma thật
+
+## 6.8.0
+
+- Kiểu Windows 11: biểu tượng màn hình nền xếp thành cột từ góc trên bên trái, chữ tối đa hai dòng. Máy đang dùng: chọn lại Kiểu giao diện Windows 11 để áp dụng
+- Chưa kiểm tra trên Plasma thật
+
 ## 6.7.1
 
 Bản vá lỗi.

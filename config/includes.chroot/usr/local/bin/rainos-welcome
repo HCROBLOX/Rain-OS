@@ -1,6 +1,6 @@
 #!/bin/bash
 # Màn hình chào Rain OS
-VER="6.7.1"
+VER="6.9.0"
 MARK="$HOME/.config/rainos-welcome-done"
 
 LIVE=0

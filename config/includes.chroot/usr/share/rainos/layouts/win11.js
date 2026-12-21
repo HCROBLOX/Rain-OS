@@ -62,3 +62,12 @@ clock.writeConfig("dateFormat", "custom");
 clock.writeConfig("customDateFormat", "dd/MM/yyyy");
 
 bar.addWidget("org.kde.plasma.showdesktop");
+
+// Biểu tượng màn hình nền như Windows 11: xếp thành cột từ góc trên bên trái, chữ tối đa hai dòng
+desktops().forEach(function (d) {
+    d.currentConfigGroup = ["General"];
+    d.writeConfig("arrangement", 1);   // xếp từ trên xuống
+    d.writeConfig("alignment", 0);     // canh trái
+    d.writeConfig("iconSize", 3);      // cỡ vừa
+    d.writeConfig("textLines", 2);
+});

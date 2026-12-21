@@ -125,7 +125,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: ${{ always() }}
         with:
-          name: rainos-6.7.1-iso-${{ matrix.edition }}
+          name: rainos-6.9.0-iso-${{ matrix.edition }}
           path: |
             RainOS-*-amd64.iso
             RainOS-*.sha256
@@ -142,7 +142,7 @@ jobs:
           EDITION_TAG: ${{ matrix.edition }}
           RAINOS_GPG_PRIVATE_KEY: ${{ secrets.RAINOS_GPG_PRIVATE_KEY }}
         run: |
-          VER=6.7.1
+          VER=6.9.0
           ISO="$(ls RainOS-*-amd64.iso | head -1)"
           BASE="${ISO%-amd64.iso}"
           mkdir -p rel

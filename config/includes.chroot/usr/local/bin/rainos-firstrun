@@ -58,6 +58,25 @@ if [ ! -f "$HOME/.config/rainos-shortcuts-done" ]; then
   touch "$HOME/.config/rainos-shortcuts-done"
 fi
 
+# Lối tắt thêm (đánh dấu riêng để máy đã có lối tắt cũ cũng nhận được)
+if [ ! -f "$HOME/.config/rainos-shortcuts2-done" ]; then
+  D="$(xdg-user-dir DESKTOP 2>/dev/null)"; D="${D:-$HOME/Desktop}"
+  mkdir -p "$D"
+  add() { # add <tên file> <tên hiện> <lệnh> <Exec> <biểu tượng>
+    command -v "$3" >/dev/null 2>&1 || return 0
+    printf '[Desktop Entry]\nType=Application\nName=%s\nExec=%s\nIcon=%s\nTerminal=false\n' "$2" "$4" "$5" > "$D/$1.desktop"
+    chmod +x "$D/$1.desktop"
+    gio set "$D/$1.desktop" metadata::trusted true 2>/dev/null
+  }
+  add rainos-web    "Trình duyệt"  firefox-esr     "firefox-esr %u"  firefox-esr
+  add rainos-files  "Tệp"          dolphin         "dolphin"         system-file-manager
+  add rainos-store  "Cửa hàng"     plasma-discover "plasma-discover" plasmadiscover
+  add rainos-photos "Ảnh"          gwenview        "gwenview %U"     gwenview
+  add rainos-calcu  "Máy tính bỏ túi" kcalc        "kcalc"           accessories-calculator
+  add rainos-notes  "Ghi chú"      kate            "kate %U"         kate
+  touch "$HOME/.config/rainos-shortcuts2-done"
+fi
+
 [ -f "$MARK" ] && exit 0
 
 # Thêm kho ứng dụng Flathub cho người dùng nếu hệ thống chưa có
