@@ -2,33 +2,33 @@
 
 Bản Linux tùy biến dựa trên Debian 13 (trixie) + KDE Plasma 6, build bằng live-build trên GitHub Actions.
 
-## Mới trong 6.9.0
+## Mới trong 6.9.2
 
 - Thêm sáu lối tắt ứng dụng trên màn hình nền
 
-## Có từ 6.9.0
+## Có từ 6.9.2
 
 - Biểu tượng màn hình nền xếp như Windows 11
 
-## Có từ 6.9.0
+## Có từ 6.9.2
 
 - Vá lỗi hook phông, kho cập nhật và lựa chọn menu Start
 
-## Có từ 6.9.0
+## Có từ 6.9.2
 
 - Menu Start kiểu Windows 11 (thử nghiệm), cửa sổ Máy tính, thiết lập lần đầu
 - Âm thanh Modern Minimal UI, tác giả cadecomposer, giấy phép CC BY-SA 4.0
 
-## Có từ 6.9.0
+## Có từ 6.9.2
 
 - Trang Cài đặt kiểu Windows 11
 
-## Có từ 6.9.0
+## Có từ 6.9.2
 
 - Trang Cài đặt kiểu Windows (Meta+I)
 - Lối tắt ứng dụng văn phòng, đọc PDF, Unikey trên màn hình nền
 
-## Có từ 6.9.0
+## Có từ 6.9.2
 
 - CI kiểm tra giao diện: cú pháp QML (`qmllint`), bộ con trỏ, layout thanh tác vụ; boot test QEMU xác nhận ảnh nền mưa nạp được và đang rơi
 - Tên hiệu ứng KWin được đối chiếu với KWin đang cài lúc build thay vì đặt theo trí nhớ
