@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Rain Pet
+Exec=/usr/local/bin/rainos-pet --auto
+OnlyShowIn=KDE;

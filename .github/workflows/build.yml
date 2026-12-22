@@ -100,7 +100,6 @@ jobs:
               raise SystemExit("man hinh gan nhu den: co the khong boot duoc")
           # Mưa rơi thì hai ảnh cách nhau vài giây phải khác nhau (đồng hồ chỉ đổi mỗi phút nên không đủ gây ra chênh lệch này)
           d = ImageChops.difference(im, Image.open("boot2.ppm").convert("RGB")).convert("L").point(lambda v: 255 if v > 12 else 0)
-          d = d.crop((0, 0, d.width, d.height - 80))  # bo thanh tac vu (dong ho)
           changed = sum(1 for v in d.getdata() if v)
           print("so diem anh doi giua hai lan chup:", changed)
           open("rain-motion.txt", "w").write(str(changed))
@@ -117,7 +116,7 @@ jobs:
           fi
           QERR=$(grep -o 'qmlerr=[0-9]*' serial.log | tail -1 | cut -d= -f2)
           if [ "${QERR:-0}" != 0 ]; then echo "LOI: nhat ky plasmashell co $QERR dong loi QML lien quan org.rainos.rain"; exit 1; fi
-          if [ "$(cat rain-motion.txt 2>/dev/null || echo 0)" -lt 60 ]; then
+          if [ "$(cat rain-motion.txt 2>/dev/null || echo 0)" -lt 150 ]; then
             echo "LOI: man hinh khong thay doi giua hai lan chup: mua khong ro, co the plugin khong nap duoc va roi ve nen tinh/den"
             exit 1
           fi
@@ -126,7 +125,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: ${{ always() }}
         with:
-          name: rainos-6.9.1-iso-${{ matrix.edition }}
+          name: rainos-6.9.2-iso-${{ matrix.edition }}
           path: |
             RainOS-*-amd64.iso
             RainOS-*.sha256
@@ -143,7 +142,7 @@ jobs:
           EDITION_TAG: ${{ matrix.edition }}
           RAINOS_GPG_PRIVATE_KEY: ${{ secrets.RAINOS_GPG_PRIVATE_KEY }}
         run: |
-          VER=6.9.1
+          VER=6.9.2
           ISO="$(ls RainOS-*-amd64.iso | head -1)"
           BASE="${ISO%-amd64.iso}"
           mkdir -p rel

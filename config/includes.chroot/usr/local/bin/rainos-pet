@@ -1,0 +1,811 @@
+#!/usr/bin/python3
+"""Rain Pet: nhân vật 3D tí hon từ skin Minecraft. --settings để tùy chỉnh."""
+import fcntl, json, math, os, random, re, subprocess, sys, time, unicodedata
+os.environ["GDK_BACKEND"] = "x11"  # Wayland không cho tự di chuyển cửa sổ
+import cairo
+
+CFG = os.path.expanduser("~/.config/rainos-pet.json")
+AUTO = os.path.expanduser("~/.config/autostart/rainos-pet.desktop")
+SKIN = "/usr/share/rainos/pet-skin.png"
+DEF = {"skin": SKIN, "auto": True, "size": 3, "effects": True, "rain": False, "walk": True, "react": True, "sound": True, "buddy": True, "name": "Rain Pet"}
+STATE = os.path.expanduser("~/.config/rainos-pet-state.json")
+
+def play(kind, cache={}):
+    """Âm thanh tự tổng hợp: (tần số, giây) nối tiếp."""
+    import shutil, struct, wave
+    player = next((x for x in ("pw-play","paplay","aplay") if shutil.which(x)), None)
+    if not player: return
+    if kind not in cache:
+        notes = {"pop":[(420,.05),(700,.05)], "munch":[(140,.06),(0,.05),(120,.06)],
+                 "ding":[(1320,.08),(1760,.16)], "heart":[(660,.09),(880,.12)]}[kind]
+        path = os.path.join(os.environ.get("XDG_RUNTIME_DIR","/tmp"), f"rainpet-{os.getuid()}-{kind}.wav")
+        with wave.open(path,"wb") as w:
+            w.setnchannels(1); w.setsampwidth(2); w.setframerate(22050)
+            for f, sec in notes:
+                n = int(22050*sec)
+                w.writeframes(b"".join(struct.pack("<h", int(6000*(1-i/n)*math.sin(math.tau*f*i/22050))) for i in range(n)))
+        cache[kind] = path
+    subprocess.Popen([player, cache[kind]], stderr=subprocess.DEVNULL)
+
+def buddy(t, happy):
+    """Giọt: bạn đồng hành hình khối."""
+    y = abs(math.sin(t*(7 if happy else 2.5)))*(5 if happy else 1.2)
+    q = box("x", (-19,y,0), (6,5,5), (.38,.72,1)) + box("x", (-17,y+5,1.5), (2,1.6,2), (.6,.85,1))
+    for ex in (-17.8,-15.2):
+        q += box("x", (ex,y+2,5.8), (1,1.4,.3), (.08,.1,.2))
+    return q
+
+def load():
+    try:
+        with open(CFG) as f: c = {**DEF, **json.load(f)}
+    except (OSError, ValueError): return dict(DEF)
+    if skin_error(c["skin"]): c["skin"] = SKIN  # skin riêng mất hoặc hỏng: dùng skin mặc định
+    return c
+
+def save(c):
+    os.makedirs(os.path.dirname(CFG), exist_ok=True)
+    tmp = f"{CFG}.{os.getpid()}.tmp"
+    with open(tmp, "w") as f: json.dump(c, f)
+    os.replace(tmp, CFG)  # pet đang chạy không bao giờ đọc phải file dở dang
+
+def skin_error(path):
+    if not path or not os.path.isfile(path): return "Bạn chưa chọn file skin."
+    try: s = cairo.ImageSurface.create_from_png(path)
+    except Exception: return "Không đọc được file. Skin phải là ảnh PNG."
+    if (s.get_width(), s.get_height()) != (64, 64):
+        return f"Skin phải là PNG 64x64 (file này là {s.get_width()}x{s.get_height()})."
+    return None
+
+def box(name, o, size, col, piv=(0,0,0)):
+    x,y,z = o; X,Y,Z = size
+    faces = (((0,0,1),[(0,0,1),(1,0,1),(1,1,1),(0,1,1)]), ((0,0,-1),[(0,0,0),(1,0,0),(1,1,0),(0,1,0)]),
+             ((1,0,0),[(1,0,0),(1,0,1),(1,1,1),(1,1,0)]), ((-1,0,0),[(0,0,0),(0,0,1),(0,1,1),(0,1,0)]),
+             ((0,1,0),[(0,1,0),(1,1,0),(1,1,1),(0,1,1)]))
+    return [(name, piv, [(x+a*X, y+b*Y, z+c*Z) for a,b,c in f], n, (*col,1)) for n,f in faces]
+
+def umbrella():
+    q = box("umb", (-6,9,6.4), (.8,17,.8), (.93,.9,.85))
+    q += box("umb", (-6,9,6.4), (2.4,.9,.8), (.55,.36,.24))
+    for i in range(-7,7):
+        for j in range(-7,7):
+            dx, dz = i+.5, j+.5; d = math.hypot(dx,dz)/7
+            if d > 1: continue
+            sector = int((math.atan2(dz,dx)+math.pi)/(math.pi/4)) % 2
+            col = (.36,.72,.98) if sector else (.96,.98,1)
+            q += box("umb", (-2+i*1.5, 24+round(4*(1-d*d)), 2+j*1.5), (1.5,1.2,1.5), col)
+    return q + box("umb", (-2.5,29,1.5), (1,1.8,1), (.55,.36,.24))
+
+ICONS = {
+ "heart": (".XX.XX.","XwXXXXX","XXXXXXX",".XXXXX.","..XXX..","...X..."),
+ "star": ("...X...","..XwX..","XXXXXXX",".XXXXX.",".XX.XX.",".X...X."),
+ "note": ("..XXXX","..X..X","..X..X","..X..X",".XX.XX","XXXXXX","XX.XX."),
+ "z": ("XXXXX","...X.","..X..",".X...","XXXXX"),
+ "drop": ("..X..","..X..",".XXX.","XwXXX","XXXXX",".XXX."),
+ "anger": (".X.X.","XX.XX",".....","XX.XX",".X.X."),
+ "ques": (".XXX.","X...X","...X.","..X..",".....","..X.."),
+ "bang": ("XX","XX","XX","XX","..","XX")}
+
+def icon(cr, kind, x, y, px, col, a):
+    cells = [(i,j,ch) for j,row in enumerate(ICONS[kind]) for i,ch in enumerate(row) if ch != "."]
+    for grow, rgb in ((px*.45, (.12,.1,.2)), (0, col)):
+        for i,j,ch in cells:
+            cr.rectangle(x+i*px-grow, y+j*px-grow, px+2*grow, px+2*grow)
+            cr.set_source_rgba(*((1,1,1) if ch == "w" and not grow else rgb), a); cr.fill()
+
+# tên: (câu trên menu, số giây, mặt, hạt hiệu ứng)
+ACTS = {"mine": ("Đào đất",6,None,"dirt"), "eat": ("Ăn bánh",5,"happy","crumb"),
+        "sword": ("Múa kiếm",5,"angry","spark"), "fish": ("Câu cá",9,None,"drop"),
+        "flip": ("Lộn nhào",1.4,"happy","star"), "party": ("Bắn pháo hoa",6,"happy","spark")}
+MOODS = {"love": ("Yêu thích",4,"happy","heart"), "happy": ("Vui vẻ",4,"happy","note"),
+         "cry": ("Khóc nhè",5,"closed","drop"), "angry": ("Giận dỗi",4,"angry","anger"),
+         "wow": ("Bất ngờ",3,None,"bang"), "shy": ("Ngại ngùng",4,"shy",None),
+         "laugh": ("Cười lăn",4,"laugh","note"), "wink": ("Nháy mắt",3,"wink","star"),
+         "yawn": ("Ngáp ngủ",4,"yawn","z"), "dizzy": ("Chóng mặt",4,"dizzy","star"),
+         "think": ("Suy nghĩ",5,None,"ques"), "sweat": ("Nóng quá",5,"closed","drop"),
+         "scared": ("Hoảng sợ",3,"open","bang")}
+S, C = math.sin, math.cos
+# tên: (nhóm, menu, giây, mặt, hạt, lời, tư thế(t), đồ vật [(khớp, vị trí, cỡ, màu)])
+def both(x, z): return {"rarm": (x,0,-z), "larm": (x,0,z)}
+MORE = {
+ "read": (0,"Đọc sách",7,None,None,"Đoạn này hay ghê!", lambda t: {"p": {**both(-1.2,0), "head": (.35,0,0)}},
+          [("x",(-3,8,5),(6,4,.6),(.6,.2,.25)), ("x",(-2.6,8.4,5.6),(5.2,3.2,.3),(.97,.95,.85))]),
+ "guitar": (0,"Đánh đàn",7,"happy","note","La la la~", lambda t: {"p": {"rarm": (-.7+S(t*12)*.2,.5,0), "larm": (-1.2,-.3,.5)}, "roll": S(t*3)*.08},
+          [("x",(-3,6,3),(5,5,1.5),(.75,.45,.2)), ("x",(2,9,3.5),(7,1,1),(.4,.25,.15))]),
+ "potion": (0,"Uống thuốc phép",4,"happy","star","Sức mạnh tăng lên!", lambda t: {"p": {"rarm": (-2,.5,0), "head": (-.3,0,0)}},
+          [("x",(-2,13,6),(2,2.5,2),(.8,.35,.9)), ("x",(-1.5,15.5,6.5),(1,1.5,1),(.85,.9,.95))]),
+ "flower": (0,"Tặng hoa",5,"shy","heart","Tặng bạn nè!", lambda t: {"p": {"rarm": (-1.5,0,0)}},
+          [("x",(-6,11,7),(.6,6,.6),(.3,.7,.3)), ("x",(-7,17,6),(2.6,2.6,2.6),(1,.5,.65))]),
+ "gift": (0,"Mở quà",5,"laugh","spark","Ôi, quà kìa!", lambda t: {"p": both(-1.4,0), "bob": -abs(S(t*7))},
+          [("x",(-3,8,4),(6,5,4),(.9,.25,.3)), ("x",(-.6,8,3.9),(1.2,5.3,4.3),(1,.85,.2))]),
+ "torch": (0,"Cầm đuốc",6,None,"spark","Sáng rồi, hết sợ quái!", lambda t: {"p": {"rarm": (-1.5,0,0)}},
+          [("x",(-6,10,7),(1,6,1),(.55,.36,.22)), ("x",(-6.3,16,6.7),(1.6,2,1.6),(1,.75,.15))]),
+ "balloon": (0,"Thả bóng bay",6,"happy",None,"Bay nào!", lambda t: {"p": {"rarm": (0,0,-2.6)}, "bob": -2-S(t*2)*2},
+          [("x",(-7.8,18,0),(.2,7,.2),(.9,.9,.9)), ("x",(-10.8,25,-2),(6,6,5),(1,.35,.35))]),
+ "flag": (0,"Vẫy cờ",5,"happy",None,"Cố lên!", lambda t: {"p": {"rarm": (0,0,-2.5+S(t*8)*.25)}},
+          [("x",(-10,14,0),(.6,13,.6),(.7,.7,.7)), ("x",(-17,22,0),(7,5,.4),(.3,.7,1))]),
+ "jacks": (0,"Tập thể dục",6,None,"drop","Một, hai, một, hai!", lambda t: {"p": {**both(0,1.3+S(t*8)*1.3), "rleg": (0,0,-.3-S(t*8)*.3), "lleg": (0,0,.3+S(t*8)*.3)}, "bob": -abs(C(t*8))*2}, []),
+ "run": (0,"Chạy tại chỗ",5,"open","dust","Nhanh như gió!", lambda t: {"yaw": 1.1, "p": {**{"rarm": (S(t*16)*1.3,0,0), "larm": (-S(t*16)*1.3,0,0)}, "rleg": (-S(t*16),0,0), "lleg": (S(t*16),0,0)}}, []),
+ "kick": (0,"Đá chân",4,"angry","star","Hây da!", lambda t: {"yaw": 1, "p": {"rleg": (-abs(S(t*7))*1.5,0,0), **both(0,.8)}}, []),
+ "clap": (0,"Vỗ tay",4,"happy","note","Hoan hô!", lambda t: {"p": both(-1.3,-.25-abs(S(t*14))*.3)}, []),
+ "bow": (1,"Cúi chào",3,"closed",None,"Xin chào ạ!", lambda t: {"yaw": 1, "p": {"head": (.7,0,0), "body": (.3,0,0)}}, []),
+ "nod": (1,"Gật đầu",3,None,None,"Ừ ừ, đúng rồi.", lambda t: {"p": {"head": (.2+S(t*10)*.25,0,0)}}, []),
+ "no": (1,"Lắc đầu",3,"closed",None,"Không đâu nha.", lambda t: {"p": {"head": (0,S(t*10)*.6,0)}}, []),
+ "proud": (1,"Tự hào",4,"wink","star","Mình giỏi chưa!", lambda t: {"p": {**both(.4,.7), "head": (-.3,0,0)}}, []),
+ "sad": (1,"Buồn",5,"closed","drop","Hơi buồn một chút...", lambda t: {"p": {"head": (.55,0,0)}, "bob": .3}, []),
+ "sneeze": (1,"Hắt xì",2.5,"yawn","dust","Hắt xì!", lambda t: {"p": {"head": (-.3+max(0,S(t*6))*.8,0,0), "rarm": (-2,.5,0)}}, []),
+}
+# kiểu cầm: (tư thế, gốc đồ vật, khớp, mặt, hạt)
+HOLD = {
+ "hand": (lambda t: {"p": {"rarm": (-1.45,0,0)}, "bob": -abs(S(t*3))*.4}, (-6,11,7), "x", "happy", None),
+ "eat": (lambda t: {"p": {"rarm": (-2,.5,0), "head": (abs(S(t*10))*.2,0,0)}}, (-2,12,6), "x", "happy", "crumb"),
+ "swing": (lambda t: {"yaw": .6, "p": {"rarm": (-1.2+S(t*11)*.7,0,-.75)}}, (-6,6,3), "rarm", None, "dirt"),
+ "up": (lambda t: {"p": {**both(0,2.7), "head": (-.2,0,0)}, "bob": -abs(S(t*5))}, (-2,26,0), "x", "happy", "star"),
+ "both": (lambda t: {"p": both(-1.3,-.2)}, (-2,6,5), "x", None, None),
+}
+W0, IRON, STONE, GOLD = (.55,.36,.22), (.85,.87,.9), (.55,.55,.58), (1,.82,.25)
+# tên|menu|kiểu cầm|lời|khối (x,y,z,rộng,cao,sâu,màu) cách nhau bằng ;
+ITEMS = [
+ ("bread","Ăn bánh mì","eat","Bánh mì nóng giòn!",[(0,0,0,4,2,2,(.8,.55,.25))]),
+ ("apple","Ăn táo","eat","Táo ngọt quá!",[(0,0,0,2.4,2.4,2.4,(.9,.2,.2)),(1,2.4,1,.4,1,.4,W0)]),
+ ("carrot","Ăn cà rốt","eat","Giòn rụm!",[(0,0,0,1.2,3.5,1.2,(1,.55,.15)),(0,3.5,0,1.2,1.2,1.2,(.35,.75,.3))]),
+ ("cookie","Ăn bánh quy","eat","Thêm cái nữa nha?",[(0,0,0,3,3,.8,(.75,.5,.28)),(.6,.8,.8,.7,.7,.2,(.3,.18,.1))]),
+ ("melon","Ăn dưa hấu","eat","Mát lạnh!",[(0,0,0,4,2,1,(.95,.3,.3)),(0,-.7,0,4,.7,1,(.25,.65,.25))]),
+ ("milk","Uống sữa","eat","Ực ực!",[(0,0,0,2.4,3,2.4,IRON),(.2,3,.2,2,.4,2,(1,1,1))]),
+ ("diamond","Khoe kim cương","up","KIM CƯƠNG!!!",[(0,0,0,3,3,3,(.35,.9,.9))]),
+ ("emerald","Khoe ngọc lục bảo","up","Đi đổi đồ thôi!",[(0,0,0,2.4,4,2,(.2,.8,.4))]),
+ ("gold","Khoe vàng","up","Giàu rồi!",[(0,0,0,5,1.6,2.4,GOLD)]),
+ ("chest","Nhấc rương","up","Đầy đồ luôn!",[(-2,0,-2,7,5,5,(.65,.42,.18)),(.8,2,3,1.2,1.5,.4,IRON)]),
+ ("tnt","Ôm TNT","both","Xì... chạy đi!",[(-2,0,0,6,6,4,(.85,.2,.18)),(-2,2,-.1,6,2,4.2,(.95,.95,.9))]),
+ ("craft","Bàn chế tạo","both","Chế gì bây giờ nhỉ?",[(-2,0,0,6,5,4,(.6,.4,.2)),(-2,5,0,6,1,4,(.8,.6,.35))]),
+ ("furnace","Ôm lò nung","both","Nướng thịt thôi!",[(-2,0,0,6,6,4,STONE),(-.5,1,4,3,2,.3,(1,.55,.15))]),
+ ("map","Xem bản đồ","both","Kho báu ở đâu ta?",[(-2,0,1,6,6,.4,(.9,.83,.62)),(.5,3,1.4,1,1,.2,(.85,.2,.2))]),
+ ("compass","Xem la bàn","hand","Đi hướng này!",[(0,0,0,3,3,.8,IRON),(1.2,1.4,.8,.6,1.4,.3,(.9,.2,.2))]),
+ ("lantern","Cầm đèn lồng","hand","Ấm áp ghê.",[(-.5,-3,-.5,2.6,3,2.6,(1,.7,.25)),(0,0,0,1.6,.8,1.6,STONE)]),
+ ("bucket","Xách xô nước","hand","Coi chừng đổ!",[(-1,-3,-1,3.6,3,3.6,IRON),(-.7,0,-.7,3,.4,3,(.25,.5,.95))]),
+ ("sapling","Trồng cây","hand","Mau lớn nha cây ơi.",[(.3,0,0,.8,3,.8,W0),(-.8,2.5,-1,3,3,3,(.3,.7,.3))]),
+ ("snow","Ném tuyết","hand","Đỡ nè!",[(0,0,0,2.8,2.8,2.8,(.95,.98,1))]),
+ ("egg","Cầm trứng","hand","Nhẹ tay thôi...",[(0,0,0,2,2.6,2,(.96,.92,.82))]),
+ ("clock","Xem đồng hồ","hand","Tích tắc, tích tắc.",[(0,0,0,3,3,.8,GOLD),(.5,.5,.8,2,2,.2,(.25,.35,.8))]),
+ ("shield","Giơ khiên","hand","Phòng thủ!",[(-1,-3,1,5,8,.8,W0),(1,-1,1.8,1,4,.4,IRON)]),
+ ("axe","Chặt gỗ","swing","Đổ cây nè!",[(0,0,0,1,1,8,W0),(0,-3,5,1,4,3,IRON)]),
+ ("shovel","Xúc đất","swing","Đào nữa đào mãi.",[(0,0,0,1,1,8,W0),(-.7,-.7,8,2.4,2.4,3,STONE)]),
+ ("hoe","Cuốc ruộng","swing","Làm nông vui ghê.",[(0,0,0,1,1,9,W0),(0,-3,8,1,4,1,GOLD)]),
+ ("hammer","Đóng búa","swing","Cốp! Cốp!",[(0,0,0,1,1,7,W0),(-1,-2,6,3,5,2.5,STONE)]),
+ ("brush","Sơn tường","swing","Màu này đẹp nè.",[(0,0,0,1,1,6,W0),(-1,-.5,6,3,2,2,(.9,.4,.75))]),
+]
+for _n, _label, _kind, _line, _blocks in ITEMS:
+    _pose, (ox,oy,oz), _part, _mood, _fx = HOLD[_kind]
+    MORE[_n] = (0, _label, 5, _mood, _fx, _line, _pose,
+                [(_part, (ox+x*1.35, oy+y*1.35, oz+z*1.35), (w*1.35,h*1.35,d*1.35), col) for x,y,z,w,h,d,col in _blocks])
+# dáng mới: tên|nhóm|menu|mặt|hạt|lời|tư thế
+def pose(p=None, bob=0, yaw=.3, roll=0): return {"p": p or {}, "bob": bob, "yaw": yaw, "roll": roll}
+def legs(a, b=None): return {"rleg": (0,0,-a), "lleg": (0,0,a if b is None else b)}
+for _n,_g,_label,_mood,_fx,_line,_f in (
+ ("cartwheel",0,"Nhào lộn ngang","laugh","star","Vèo vèo!", lambda t: pose({**both(0,2.4), **legs(.6)}, -5, roll=t*5)),
+ ("headstand",0,"Trồng cây chuối","open","drop","Nhìn nè, lộn ngược!", lambda t: pose({**both(0,2.9), **legs(.3+S(t*4)*.2)}, -1, roll=math.pi)),
+ ("moon",0,"Đi moonwalk","wink","note","Mượt chưa!", lambda t: pose({"rleg": (S(t*6)*.6,0,0), "lleg": (-S(t*6)*.6,0,0), **both(.3,.3)}, yaw=1.3)),
+ ("robot",0,"Nhảy robot",None,"note","Bíp. Bíp.", lambda t: pose({"rarm": (-1.57 if int(t*3)%2 else 0,0,0), "larm": (0 if int(t*3)%2 else -1.57,0,0), "head": (0,.5 if int(t*3)%2 else -.5,0)})),
+ ("ballet",0,"Múa ba lê","closed","note","Xoay nào~", lambda t: pose({**both(0,2.8), "rleg": (0,0,-1.1)}, -2, yaw=t*5)),
+ ("swim",0,"Tập bơi",None,"drop","Ùm ùm!", lambda t: pose({"rarm": (-t*7,0,0), "larm": (-t*7+math.pi,0,0), "rleg": (S(t*12)*.5,0,0), "lleg": (-S(t*12)*.5,0,0)}, -5, 1.4, .9)),
+ ("fly",0,"Bay lượn","happy","star","Mình đang bay!", lambda t: pose({**both(0,1.6+S(t*9)*.4), **legs(.15)}, -7-S(t*3)*2, roll=S(t*2)*.3)),
+ ("squat",0,"Ngồi xổm",None,"drop","Mỏi chân quá!", lambda t: pose({**both(-1.57,0), **legs(.6)}, abs(S(t*4))*3)),
+ ("box",0,"Đấm bốc","angry","spark","Bốp bốp!", lambda t: pose({"rarm": (-1.6 if S(t*14)>0 else -.6,0,0), "larm": (-.6 if S(t*14)>0 else -1.6,0,0)}, yaw=.9)),
+ ("karate",0,"Võ karate","angry","spark","Kiai!", lambda t: pose({"rarm": (-1.57,0,0), "larm": (.7,0,.6), "lleg": (0,0,1.2+S(t*8)*.2)}, roll=-.25)),
+ ("sneak",0,"Rón rén",None,None,"Suỵt... lén đi.", lambda t: pose({"body": (.35,0,0), "head": (.25,S(t*3)*.6,0), **both(-.5,0)}, 1.5, 1.2)),
+ ("salute",1,"Chào cờ",None,None,"Rõ!", lambda t: pose({"rarm": (-2.2,.8,0)}, yaw=0)),
+ ("starry",1,"Mắt ngôi sao","starry","star","Xịn quá đi!", lambda t: pose({**both(-1,.3), "head": (-.2,0,0)}, -abs(S(t*9))*2)),
+ ("hearteyes",1,"Mắt trái tim","hearts","heart","Mê luôn rồi!", lambda t: pose({"head": (0,0,S(t*4)*.25)}, roll=S(t*4)*.1)),
+ ("tongue",1,"Lè lưỡi","tongue","note","Lêu lêu!", lambda t: pose({**both(0,2.4+S(t*12)*.2), "head": (0,0,.25)})),
+ ("facepalm",1,"Ôm mặt","closed","drop","Trời ơi...", lambda t: pose({"rarm": (-2.3,.7,0), "head": (.25,S(t*5)*.15,0)})),
+ ("shrug",1,"Nhún vai",None,"ques","Ai biết đâu.", lambda t: pose({**both(-.5,.9+abs(S(t*5))*.3), "head": (0,0,.2)})),
+ ("tantrum",1,"Ăn vạ","yawn","drop","Hông chịu đâu!", lambda t: pose({**both(-1.5+S(t*18),.8), "rleg": (-1.5+S(t*18)*.4,0,0), "lleg": (-1.5-S(t*18)*.4,0,0)}, 5)),
+ ("faint",1,"Ngất xỉu","dizzy","star","Ơ... xỉu đây.", lambda t: pose(both(0,1.2), 3, roll=1.5)),
+ ("shiver",1,"Lạnh run","closed","z","Lạnh quá, bật bếp đi!", lambda t: pose({**both(-1,-.6), "head": (.2,0,S(t*30)*.08)}, yaw=.3+S(t*35)*.07)),
+):
+    MORE[_n] = (_g, _label, 5, _mood, _fx, _line, _f, [])
+ITEMS2 = [
+ ("pumpkin","Khoe bí ngô","up","Bí ngô to chưa!",[(-1,0,-1,5,4,4,(1,.55,.1)),(1,4,.5,.8,1.4,.8,(.35,.6,.2))]),
+ ("cactus","Ôm xương rồng","both","Ui da, gai!",[(0,-1,0,3,9,3,(.2,.6,.3)),(3,3,.5,2,1.5,2,(.3,.7,.35))]),
+ ("jukebox","Bật máy hát","both","Nhạc lên!",[(-2,0,0,7,5,4,(.45,.25,.15)),(-.5,5,1,4,.5,2,(.1,.1,.12))]),
+ ("beacon","Cầm đèn hiệu","up","Sáng rực luôn!",[(0,0,0,4,4,4,(.7,.95,1)),(1.2,4,1.2,1.6,5,1.6,(.5,1,.9))]),
+ ("totem","Giơ vật tổ","up","Bất tử!",[(0,0,0,3,6,1.5,GOLD),(-1.5,2,0,6,1.5,1.2,GOLD),(.5,4,1.5,.7,.7,.3,(.2,.7,.4))]),
+ ("trident","Múa đinh ba","swing","Gọi mưa nào!",[(0,0,0,1,1,11,(.25,.7,.65)),(-2,0,10,5,1,1,(.3,.8,.75)),(-2,0,11,1,1,3,(.3,.8,.75)),(2,0,11,1,1,3,(.3,.8,.75))]),
+ ("stew","Ăn súp nấm","eat","Ấm bụng ghê.",[(0,0,0,4,1.8,3,W0),(.4,1.8,.4,3.2,.5,2.2,(.75,.45,.3))]),
+ ("potato","Ăn khoai nướng","eat","Phù phù, nóng!",[(0,0,0,3.5,2.4,2,(.9,.72,.35))]),
+]
+for _n, _label, _kind, _line, _blocks in ITEMS2:
+    _pose, (ox,oy,oz), _part, _mood, _fx = HOLD[_kind]
+    MORE[_n] = (0, _label, 5, _mood, _fx, _line, _pose,
+                [(_part, (ox+x*1.35, oy+y*1.35, oz+z*1.35), (w*1.35,h*1.35,d*1.35), col) for x,y,z,w,h,d,col in _blocks])
+for _n,_g,_label,_mood,_fx,_line,_f in (
+ ("hop",0,"Nhảy lò cò","happy","dust","Một chân thôi!", lambda t: pose({"rleg": (-1.2,0,0), **both(0,1.2)}, -abs(S(t*8))*4)),
+ ("tornado",0,"Lốc xoáy","dizzy","spark","Xoay tít mù!", lambda t: pose(both(0,1.57), -2, t*18)),
+ ("stretch",0,"Vươn vai","closed",None,"Ưm... đã quá.", lambda t: pose({**both(0,2.9), "head": (-.3,0,0)}, roll=S(t*2)*.3)),
+ ("lie",0,"Nằm phơi nắng","closed","z","Thư giãn chút.", lambda t: pose(both(0,2.6), 4, roll=-1.57)),
+ ("zombie",0,"Giả làm xác sống","dizzy",None,"Gừ... gừ...", lambda t: pose({**both(-1.57,0), "head": (0,0,.3)}, yaw=1, roll=S(t*3)*.12)),
+ ("call",1,"Gọi bạn","open","note","Ê, lại đây!", lambda t: pose({"rarm": (-2.2,.6,0), "larm": (-2.2,-.6,0)}, -abs(S(t*6)))),
+ ("peek",1,"Ú òa","tongue","star","Ú... òa!", lambda t: pose(both(-2.2,-.5) if S(t*3)>0 else both(0,1.8))),
+ ("kiss",1,"Gửi nụ hôn","hearts","heart","Chụt!", lambda t: pose({"rarm": (-1.6-S(t*4)*.5,.5,0), "head": (0,0,-.15)})),
+):
+    MORE[_n] = (_g, _label, 5, _mood, _fx, _line, _f, [])
+for _n, _a in MORE.items():
+    (MOODS if _a[0] else ACTS)[_n] = (_a[1], _a[2], _a[3], _a[4])
+LINES = {n: a[5] for n, a in MORE.items()}
+LINES.update(wave="Chào bạn!", mine="Kiếm kim cương nào!", eat="Ngon quá!", sword="Coi chừng nhé!", fish="Suỵt, cá sắp cắn...",
+    flip="Yahoo!", party="Tiệc thôi!", love="Thương quá!", cry="Huhu...", angry="Đừng chọc mình nữa!", wow="Ơ!",
+    shy="Đừng nhìn mình thế...", laugh="Haha!", yawn="Buồn ngủ quá...", dizzy="Chóng mặt quá...", think="Để mình nghĩ...",
+    sweat="Máy nóng quá!", scared="Á!", happy="Vui ghê!", wink="Hì hì.")
+EXTRA = {**ACTS, **MOODS}
+
+def reply(text):
+    t = unicodedata.normalize("NFC", text.lower())
+    def has(*keys): return any(re.search(rf"(?<!\w){re.escape(k)}(?!\w)", t) for k in keys)
+    if has("buồn ngủ"): return "yawn", LINES["yawn"]
+    if has("buồn cười"): return "laugh", LINES["laugh"]
+    if has("buồn", "mệt", "chán"): return "love", "Mình ở đây nè. Nghỉ chút, rồi kể cho ai bạn tin nhé."
+    for name, info in sorted(EXTRA.items(), key=lambda i: -len(i[1][0])):
+        if has(info[0].lower()): return name, LINES.get(name, "Được thôi!")
+    for keys, name, line in (
+        (("chào","hello","hi"), "wave", "Chào bạn, hôm nay thế nào?"),
+        (("tên",), "bow", "Mình là Rain Pet, bạn nhỏ của bạn."),
+        (("mấy giờ",), "think", time.strftime("Bây giờ là %H:%M.")),
+        (("ngày",), "think", time.strftime("Hôm nay là %d/%m/%Y.")),
+        (("thích","yêu","dễ thương"), "shy", "Hì, mình cũng quý bạn!"),
+        (("ngủ",), "yawn", "Ngủ ngon nha."), (("cảm ơn",), "happy", "Không có chi!")):
+        if has(*keys): return name, line
+    return "think", "Câu này mình chưa hiểu. Thử: chào, mấy giờ, đào đất, đánh đàn..."
+
+def bubble(cr, text, k, W, title="Rain Pet"):
+    cr.select_font_face("Noto Sans Mono", 0, 1); cr.set_font_size(k*2.2); lines = [""]
+    for word in text.split():
+        if len(lines[-1])+len(word) > 22: lines.append("")
+        lines[-1] = (lines[-1]+" "+word).strip()
+    w = min(W-2*k, k*34); x = (W-w)/2; h = len(lines)*k*2.7+k*4.2
+    for d, col in ((k*.9, (.06,0,.07)), (k*.45, (.33,.08,.75)), (0, (.09,.02,.11))):
+        cr.rectangle(x-d, k+d*-1, w+2*d, h+2*d); cr.set_source_rgba(*col, .96); cr.fill()
+    for i, line in enumerate([title]+lines):
+        for off, col in ((k*.25, (.2,.2,.2)), (0, (1,.9,.3) if i == 0 else (1,1,1))):
+            cr.set_source_rgb(*col); cr.move_to(x+k+off, k*(3.4+i*2.7)+off); cr.show_text(line)
+
+def face(mood, skin):
+    def q(col, row, w, h, c, z=5.45):
+        if z >= 5.5: z += .2  # nét vẽ phải nằm trên miếng da che mắt
+        x0, y1 = -5+col*1.25, 24-row*1.25
+        x1, y0 = x0+w*1.25, y1-h*1.25
+        return ("head", (0,14,0), [(x0,y0,z),(x1,y0,z),(x1,y1,z),(x0,y1,z)], (0,0,1), (*c,1))
+    ink, out = (.15,.1,.14), []
+    if mood in ("laugh", "yawn", "open"):
+        out.append(q(3,7,2,.9,(.45,.12,.18),5.5))
+    if mood == "tongue":
+        out += [q(3,7,2,.5,(.45,.12,.18),5.5), q(3.5,7.3,1,1.2,(1,.4,.5),5.6)]
+    if mood in ("starry", "hearts"):
+        col = (1,.85,.2) if mood == "starry" else (1,.25,.45)
+        for c in (1, 5):
+            out += [q(c+.5,4.6,1,2.8,col,5.6), q(c-.3,5.5,2.6,1,col,5.55)] if mood == "starry" else [
+                q(c-.2,4.8,1,1,col,5.6), q(c+1.2,4.8,1,1,col,5.6), q(c-.2,5.6,2.4,.8,col,5.6), q(c+.4,6.4,1.2,.8,col,5.6)]
+    for c in (1, 5):
+        if mood == "dizzy":
+            out.append(q(c,5,2,2,skin))
+            for i in range(4): out += [q(c+i*.5,5+i*.5,.5,.5,ink,5.5), q(c+1.5-i*.5,5+i*.5,.5,.5,ink,5.5)]
+        if mood == "yawn" or (mood == "wink" and c == 5):
+            out += [q(c,5,2,2,skin), q(c,6,2,.5,ink,5.5)]
+        if mood == "laugh":
+            out += [q(c,5,2,2,skin), q(c,6,.5,.6,ink,5.5), q(c+.5,5.5,1,.6,ink,5.5), q(c+1.5,6,.5,.6,ink,5.5)]
+        if mood in ("happy", "closed"):
+            out.append(q(c,5,2,2,skin))
+            if mood == "happy":
+                out += [q(c,6,.5,.6,ink,5.5), q(c+.5,5.5,1,.6,ink,5.5), q(c+1.5,6,.5,.6,ink,5.5)]
+            else: out.append(q(c,6,2,.5,ink,5.5))
+    if mood == "angry":
+        for i in range(4):
+            out += [q(1+i*.5,3.6+i*.3,.5,.5,ink,5.5), q(6.5-i*.5,3.6+i*.3,.5,.5,ink,5.5)]
+    if mood in ("shy", "happy"):
+        out += [q(.5,7,1.5,.6,(1,.5,.6),5.5), q(6,7,1.5,.6,(1,.5,.6),5.5)]
+    return out
+
+def props(state):
+    A, wood = (-4,13,0), (.55,.36,.22)
+    if state == "mine":
+        return (box("rarm",(-6,6.5,0),(1,1,8),wood,A) + box("rarm",(-6,3,7),(1.2,8,1.4),(.35,.85,.85),A)
+                + box("block",(-4,2.5,6),(5,3,4),(.5,.34,.22)) + box("block",(-4,5.5,6),(5,1,4),(.4,.72,.3)))
+    if state == "sword":
+        return (box("rarm",(-6,6.5,0),(1,1,3),wood,A) + box("rarm",(-6.2,4.5,3),(1.4,5,1),(.3,.22,.2),A)
+                + box("rarm",(-6,6,4),(1,2,11),(.45,.9,.92),A))
+    if state == "eat":
+        return (box("cake",(-3,7,4),(6,2.5,4),(.82,.56,.3)) + box("cake",(-3,9.5,4),(6,1.2,4),(1,.96,.94))
+                + box("cake",(-.6,10.7,5.4),(1.2,1.2,1.2),(.92,.2,.25)))
+    if state == "fish":
+        return (box("rod",(-6,10,4),(.8,.8,13),wood) + box("rod",(-5.8,1,16.5),(.25,9,.25),(.92,.92,.92))
+                + box("rod",(-6.4,0,16),(1.4,1.4,1.4),(.9,.25,.25)))
+    return []
+
+class Model:
+    def __init__(self, path):
+        s = cairo.ImageSurface.create_from_png(path)
+        w, h = s.get_width(), s.get_height()
+        if (w, h) != (64, 64): raise ValueError("Skin phải là PNG 64x64")
+        t = cairo.ImageSurface(cairo.FORMAT_ARGB32, 64, 64)
+        cr = cairo.Context(t); cr.set_source_surface(s); cr.paint(); t.flush()
+        d, st = bytes(t.get_data()), t.get_stride()
+        def px(x, y):
+            b, g, r, a = d[y*st+x*4:y*st+x*4+4]
+            return (r/a, g/a, b/a, a/255) if a else None
+        arm = 3 if px(54, 20) is None else 4
+        self.skin = (px(11, 14) or (.95,.78,.65,1))[:3]
+        # tên: (kích thước da, uv, uv lớp ngoài, góc dưới, kích thước vẽ, khớp)
+        parts = {
+          "head": ((8,8,8), (0,0), (32,0), (-5,14,-5), (10,10,10), (0,14,0)),
+          "body": ((8,12,4), (16,16), (16,32), (-4,6,-2), (8,8,4), (0,6,0)),
+          "rarm": ((arm,12,4), (40,16), (40,32), (-4-arm,6,-2), (arm,8,4), (-4,13,0)),
+          "larm": ((arm,12,4), (32,48), (48,48), (4,6,-2), (arm,8,4), (4,13,0)),
+          "rleg": ((4,12,4), (0,16), (0,32), (-4,0,-2), (4,6,4), (-2,6,0)),
+          "lleg": ((4,12,4), (16,48), (0,48), (0,0,-2), (4,6,4), (2,6,0))}
+        self.quads, self.cache = [], {}
+        for name, ((w,h,dp), uv, ov, org, size, piv) in parts.items():
+            for (u,v), grow in ((uv,0), (ov,.35)):
+                x0,y0,z0 = (o-grow for o in org)
+                X,Y,Z = (s+2*grow for s in size)
+                x1,y1,z1 = x0+X, y0+Y, z0+Z
+                for (tu,tv,nu,nv,o,du,dv,n) in (
+                  (u+dp,v+dp,w,h,(x0,y1,z1),(X,0,0),(0,-Y,0),(0,0,1)),
+                  (u+2*dp+w,v+dp,w,h,(x1,y1,z0),(-X,0,0),(0,-Y,0),(0,0,-1)),
+                  (u,v+dp,dp,h,(x0,y1,z0),(0,0,Z),(0,-Y,0),(-1,0,0)),
+                  (u+dp+w,v+dp,dp,h,(x1,y1,z1),(0,0,-Z),(0,-Y,0),(1,0,0)),
+                  (u+dp,v,w,dp,(x0,y1,z0),(X,0,0),(0,0,Z),(0,1,0)),
+                  (u+dp+w,v,w,dp,(x0,y0,z1),(X,0,0),(0,0,-Z),(0,-1,0))):
+                    for i in range(nu):
+                        for j in range(nv):
+                            c = px(tu+i, tv+j)
+                            if not c: continue
+                            pts = [tuple(o[k]+du[k]*a/nu+dv[k]*b/nv for k in range(3))
+                                   for a,b in ((i,j),(i+1,j),(i+1,j+1),(i,j+1))]
+                            self.quads.append((name, piv, pts, n, c))
+
+    def draw(self, cr, cx, fy, k, yaw, pose, roll=0, squash=1, extra=(), base=None):
+        def rot(p, a, i, j):
+            c, s = math.cos(a), math.sin(a); q = list(p)
+            q[i], q[j] = p[i]*c-p[j]*s, p[i]*s+p[j]*c
+            return q
+        def turn(p, name, piv):
+            rx, ry, rz = pose.get(name, (0,0,0))
+            q = [p[i]-piv[i] for i in range(3)]
+            q = rot(rot(rot(q, rx,1,2), ry,2,0), rz,0,1)
+            return [q[i]+piv[i] for i in range(3)]
+        def view(p):
+            return rot(rot(p, yaw,2,0), .22,1,2)
+        out = []
+        for name, piv, pts, n, c in (self.quads if base is None else base) + list(extra):
+            nv = view(turn([n[i]+piv[i] for i in range(3)], name, piv))
+            o = view(turn(piv, name, piv))
+            nv = [nv[i]-o[i] for i in range(3)]
+            if nv[2] <= 0: continue
+            v = [view(turn(p, name, piv)) for p in pts]
+            light = min(1.05, .62+.3*nv[2]+.18*max(0,nv[1])-.08*nv[0])
+            out.append((sum(p[2] for p in v), v, c, light))
+        out.sort(key=lambda q: q[0])
+        cr.save(); cr.translate(cx, fy-12*k); cr.rotate(roll)
+        cr.translate(0, 12*k); cr.scale(2-squash, squash)
+        cr.set_antialias(cairo.ANTIALIAS_NONE)
+        for _, v, (r,g,b,a), l in out:
+            for i, p in enumerate(v):
+                (cr.line_to if i else cr.move_to)(p[0]*k, -p[1]*k)
+            cr.close_path(); cr.set_source_rgba(r*l, g*l, b*l, a)
+            cr.fill_preserve(); cr.set_line_width(.6); cr.stroke()
+        cr.restore()
+
+def low_battery():
+    import glob
+    for d in glob.glob("/sys/class/power_supply/BAT*"):
+        try:
+            with open(d+"/capacity") as a, open(d+"/status") as b:
+                if int(a.read()) <= 20 and b.read().strip() == "Discharging": return True
+        except (OSError, ValueError): pass
+    return False
+
+def settings():
+    from gi.repository import Gtk
+    c = load()
+    d = Gtk.Dialog(title="Nhân vật của tôi")
+    d.add_buttons("Tắt nhân vật", 2, "Lưu và chạy", 1)
+    box = d.get_content_area(); box.set_spacing(8); box.set_border_width(12)
+    fc = Gtk.FileChooserButton(title="Chọn skin PNG 64x64")
+    flt = Gtk.FileFilter(); flt.add_mime_type("image/png"); fc.add_filter(flt)
+    if c["skin"]: fc.set_filename(c["skin"])
+    size = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 3, 9, 1)
+    size.set_value(c["size"])
+    for w in (Gtk.Label(label="Skin"), fc, Gtk.Label(label="Kích thước"), size): box.add(w)
+    checks = {}
+    for key, text, on in (("effects","Hiệu ứng",c["effects"]), ("rain","Mưa và ô",c["rain"]),
+                          ("walk","Tự đi dạo",c["walk"]), ("react","Tự phản ứng",c["react"]), ("sound","Âm thanh",c["sound"]), ("buddy","Bạn đồng hành Giọt",c["buddy"]),
+                          ("auto","Tự chạy khi đăng nhập",c["auto"])):
+        checks[key] = Gtk.CheckButton(label=text); checks[key].set_active(on); box.add(checks[key])
+    name = Gtk.Entry(); name.set_text(c["name"]); name.set_max_length(14)
+    box.add(Gtk.Label(label="Tên nhân vật")); box.add(name)
+    d.show_all(); res = d.run()
+    while res == 1:  # giữ hộp thoại đến khi skin hợp lệ
+        err = skin_error(fc.get_filename())
+        if not err: break
+        m = Gtk.MessageDialog(transient_for=d, modal=True, message_type=Gtk.MessageType.ERROR,
+                              buttons=Gtk.ButtonsType.OK, text=err)
+        m.run(); m.destroy(); res = d.run()
+    if res == 1:
+        c.update(skin=fc.get_filename() or "", size=int(size.get_value()), quit=False, name=name.get_text().strip() or "Rain Pet",
+                 **{k: checks[k].get_active() for k in ("effects","rain","walk","react","sound","buddy","auto")})
+        save(c)
+        if os.path.exists(AUTO): os.remove(AUTO)  # bản cũ tự tạo, nay dùng /etc/xdg/autostart
+        subprocess.Popen([sys.executable, os.path.abspath(__file__)], start_new_session=True)
+    elif res == 2:
+        save({**c, "quit": True, "auto": False})
+    d.destroy()
+
+def run():
+    from gi.repository import Gdk, GLib, Gtk
+    lock = open(os.path.join(os.environ.get("XDG_RUNTIME_DIR","/tmp"), "rainos-pet.lock"), "w")
+    try: fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError: return
+    c = load()
+    if "--auto" in sys.argv and not c["auto"]: return
+    if c.pop("quit", False): save(c)
+    if skin_error(c["skin"]):
+        lock.close()  # nhả khóa để bản chạy mới từ hộp Cài đặt lấy được
+        return settings()
+
+    class Pet(Gtk.Window):
+        def __init__(s):
+            super().__init__(type=Gtk.WindowType.TOPLEVEL)
+            s.set_decorated(False); s.set_keep_above(True); s.set_skip_taskbar_hint(True)
+            s.set_app_paintable(True); s.set_accept_focus(False); s.stick()
+            vis = s.get_screen().get_rgba_visual()
+            if vis: s.set_visual(vis)
+            s.add_events(Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.BUTTON_RELEASE_MASK)
+            s.connect("draw", s.paint); s.connect("button-press-event", s.press)
+            s.connect("button-release-event", s.release)
+            s.mt, s.parts, s.drag, s.moved = 0, [], None, False
+            s.state, s.until, s.t, s.vy, s.vx, s.sq, s.dir = "wave", 3, 0, 0, 0, 1, 1
+            s.last, s.still, s.petted, s.clicks, s.hard = (0,0), 0, 0, [], False
+            s.cool, s.check, s.slot = 6, 5, None
+            s.history = []
+            s.frame, s.water, s.timer, s.decay = 0, time.monotonic()+2700, 0, time.monotonic()+60
+            try:
+                with open(STATE) as f: s.stat = {"food":80, "joy":80, **json.load(f)}
+            except (OSError, ValueError): s.stat = {"food":80, "joy":80}
+            s.text, s.text_until = "Chào bạn! Chuột phải để nhắn mình nhé.", 6
+            s.reload(); a = s.area()
+            s.x, s.y = a.x+a.width*.6, a.y+a.height-s.H+2*s.k
+            s.show_all(); s.move(int(s.x), int(s.y))
+            GLib.timeout_add(33, s.tick)
+
+        def reload(s):
+            try: m = os.path.getmtime(CFG)
+            except OSError: return
+            if m == s.mt: return
+            s.mt = m; s.c = load()
+            if s.c.get("quit"): Gtk.main_quit(); return
+            try: s.model = Model(s.c["skin"])
+            except Exception as e:
+                print(e, file=sys.stderr)
+                if not hasattr(s, "model"): raise SystemExit(1)
+                # đang chạy: giữ skin cũ, vẫn áp dụng các tùy chọn khác
+            k = s.k = s.c["size"]; s.W, s.H = max(44*k, 200), max(40*k, 26*k+84)
+            s.ox, s.oy = (s.W-44*k)//2, s.H-40*k
+            s.resize(s.W, s.H)
+            if s.get_window() is None: s.realize()
+            s.input_shape_combine_region(cairo.Region(cairo.RectangleInt(s.ox+14*k, s.oy+12*k, 16*k, 27*k)))
+
+        def area(s):
+            d = Gdk.Display.get_default()
+            return (d.get_primary_monitor() or d.get_monitor(0)).get_workarea()
+
+        def pointer(s):
+            _, x, y = Gdk.Display.get_default().get_default_seat().get_pointer().get_position()
+            return x, y
+
+        def act(s, state, dur=3):
+            s.state, s.until = state, s.t+dur
+
+        def burst(s, kind, n):
+            if not s.c["effects"]: return
+            for _ in range(n):
+                y = s.H-2*s.k if kind == "dust" else s.oy+random.uniform(12, 24)*s.k
+                s.parts.append([kind, s.ox+random.uniform(15, 29)*s.k, y,
+                                random.uniform(-1,1)*s.k*.2, -random.uniform(.05,.3)*s.k, 1.0])
+
+        def sound(s, kind):
+            if s.c["sound"]: play(kind)
+
+        def gain(s, food=0, joy=0):
+            for key, v in (("food",food), ("joy",joy)):
+                s.stat[key] = max(0, min(100, s.stat[key]+v))
+            try:
+                with open(STATE,"w") as f: json.dump(s.stat, f)
+            except OSError: pass
+
+        def feed(s):
+            if s.stat["food"] >= 95: s.say("Mình no lắm rồi!"); return
+            s.do(random.choice(("bread","apple","carrot","cookie","melon"))); s.gain(25, 5)
+
+        def study(s):
+            s.timer = time.monotonic()+1500; s.say("Bắt đầu 25 phút tập trung!")
+
+        def care(s):
+            now = time.monotonic()
+            if now > s.decay:
+                s.decay = now+60; s.gain(-1, -1)
+                if s.stat["food"] < 25 and random.random() < .3: s.say("Mình đói quá..."); s.sound("pop")
+            if s.timer and now > s.timer:
+                s.timer = 0; s.do("party"); s.say("Hết 25 phút! Nghỉ chút nhé."); s.sound("ding")
+            if now > s.water:
+                s.water = now+2700; s.say("Uống nước đi bạn ơi!"); s.sound("ding")
+
+        def say(s, text):
+            s.text, s.text_until = text, s.t+5
+
+        def chat(s):
+            d = Gtk.Dialog(title="Trò chuyện")
+            css = Gtk.CssProvider()
+            css.load_from_data(b"""#mc, #mc * { background: #161616; color: #fff; font-family: monospace; font-weight: bold; }
+              #mc entry { border: 2px solid #a0a0a0; border-radius: 0; padding: 6px; }""")
+            Gtk.StyleContext.add_provider_for_screen(d.get_screen(), css, 600)
+            d.set_name("mc"); box = d.get_content_area(); box.set_border_width(8); box.set_spacing(6)
+            log = Gtk.Label(xalign=0); log.set_line_wrap(True); log.set_max_width_chars(40); log.set_size_request(340, 150)
+            e = Gtk.Entry(); e.set_placeholder_text("Nhấn Enter để gửi"); box.add(log); box.add(e)
+            def show():
+                log.set_markup("\n".join(s.history[-8:]) or "<span color='#ffff55'>Rain Pet đã vào trò chơi</span>")
+            def send(_):
+                text = e.get_text().strip()
+                if not text: return
+                name, line = reply(text)
+                if name in EXTRA: s.do(name)
+                else: s.act(name)
+                s.say(line); e.set_text("")
+                s.history += ["&lt;Bạn&gt; "+GLib.markup_escape_text(text),
+                              "<span color='#55ffff'>&lt;"+GLib.markup_escape_text(s.c['name'])+"&gt;</span> "+GLib.markup_escape_text(line)]
+                show()
+            e.connect("activate", send); d.connect("response", lambda *_: d.destroy())
+            show(); d.show_all(); e.grab_focus()
+
+        def do(s, name):
+            if name in LINES: s.say(LINES[name])
+            kind = {"love":"heart", "diamond":"ding", "emerald":"ding", "gold":"ding"}.get(name)
+            if kind is None and EXTRA[name][3] == "crumb": kind = "munch"
+            if kind: s.sound(kind)
+            if name in ("love","shy"): s.gain(joy=10)
+            s.act(name, EXTRA[name][1])
+            if EXTRA[name][3]: s.burst(EXTRA[name][3], 5)
+
+        def fireworks(s):
+            x, y = s.ox+random.uniform(14,30)*s.k, s.oy+random.uniform(6,16)*s.k
+            kind = random.choice(("spark", "pink", "mint"))
+            for i in range(16):
+                a = i*math.tau/16
+                s.parts.append([kind, x, y, math.cos(a)*s.k*.6, math.sin(a)*s.k*.6, 1.0])
+
+        def react(s, mx, my):
+            move = math.hypot(mx-s.last[0], my-s.last[1]); s.last = (mx, my)
+            if move:
+                if s.state == "sleep" and s.t-s.still > 60: s.do("wow")
+                s.still = s.t
+            if not s.c["react"] or s.drag or s.state in ("held","fall","spin"): return
+            over = 14*s.k < mx-s.x-s.ox < 30*s.k and 12*s.k < my-s.y-s.oy < 39*s.k
+            s.petted = s.petted+move if over else max(0, s.petted-5)
+            if s.petted > 80*s.k: s.petted = 0; s.do(random.choice(("love","shy"))); return
+            if s.t < s.cool or s.state in EXTRA or s.state == "sleep": return
+            if s.t-s.still > 120: s.act("sleep", 600); return
+            if move > 60*s.k and abs(mx-s.x-s.W/2) < 30*s.k and abs(my-s.y-s.H/2) < 30*s.k:
+                s.do("scared"); s.cool = s.t+20; return
+            if s.t < s.check: return
+            s.check = s.t+10
+            now = time.localtime(); h = now.tm_hour
+            mood = None
+            if low_battery(): s.do("cry"); s.say("Pin yếu, cắm sạc nhé!"); s.cool = s.t+120; return
+            elif os.getloadavg()[0] > (os.cpu_count() or 1)*1.2: mood = "sweat"
+            elif s.slot != (now.tm_yday, h):
+                s.slot = (now.tm_yday, h)
+                mood = ("yawn" if h >= 22 or h < 5 else "happy" if h < 10 else
+                        "eat" if h in (12, 18) else "fish" if h == 16 else None)
+            if mood: s.do(mood); s.cool = s.t+60
+
+        def press(s, _, e):
+            if e.button == 3:
+                menu = s.menu = Gtk.Menu()
+                for label, fn in (("Cho ăn", s.feed), ("Hẹn giờ học 25 phút", s.study)):
+                    it = Gtk.MenuItem(label=label); it.connect("activate", lambda _, f=fn: f()); menu.append(it)
+                it = Gtk.MenuItem(label="Nhắn tin…"); it.connect("activate", lambda _: s.chat()); menu.append(it)
+                for title, group in (("Hành động", ACTS), ("Biểu cảm", MOODS)):
+                    items = list(group.items())
+                    for page in range(0, len(items), 12):
+                      head, sub = Gtk.MenuItem(label=f"{title} {page//12+1}"), Gtk.Menu()
+                      for name, info in items[page:page+12]:
+                        it = Gtk.MenuItem(label=info[0]); it.connect("activate", lambda _, n=name: s.do(n)); sub.append(it)
+                      head.set_submenu(sub); menu.append(head)
+                for label, fn in (("Vẫy tay", lambda: s.act("wave")), ("Nhảy múa", lambda: s.act("dance",6)),
+                                  ("Đi ngủ", lambda: s.act("sleep",30)), ("Đi theo chuột", lambda: s.act("follow",20)),
+                                  ("Tùy chỉnh…", lambda: subprocess.Popen([sys.executable, os.path.abspath(__file__), "--settings"])),
+                                  ("Tắt", Gtk.main_quit)):
+                    it = Gtk.MenuItem(label=label); it.connect("activate", lambda _, f=fn: f()); menu.append(it)
+                menu.show_all(); menu.popup_at_pointer(e)
+            elif e.type == Gdk.EventType._2BUTTON_PRESS:
+                s.drag = None; s.act("spin", 1.2); s.burst("star", 16)
+            elif e.button == 1:
+                s.drag, s.moved = (e.x_root-s.x, e.y_root-s.y, e.x_root, e.y_root), False
+
+        def release(s, _, e):
+            if e.button != 1 or not s.drag: return
+            s.drag = None
+            if s.moved: s.act("fall", 99)
+            elif s.state != "spin":
+                s.clicks = [c for c in s.clicks if s.t-c < 4]+[s.t]
+                if len(s.clicks) >= 4: s.clicks = []; s.do("angry"); return
+                s.vy = -2.4*s.k; s.act("fall", 99); s.burst("heart", 6)
+
+        def tick(s):
+            s.t += .033; s.reload(); a = s.area(); k = s.k
+            floor = a.y+a.height-s.H+2*k
+            mx, my = s.pointer()
+            s.sq += (1-s.sq)*.2
+            s.react(mx, my)
+            if s.drag:
+                dx, dy, sx, sy = s.drag
+                if abs(mx-sx)+abs(my-sy) > 6: s.moved = True
+                if s.moved:
+                    s.vx = max(-4*k, min(4*k, (mx-dx)-s.x)); s.x, s.y = mx-dx, my-dy
+                    s.state = "held"
+            elif s.y < floor or s.vy < 0:
+                s.vy += .28*k; s.y += s.vy; s.x += s.vx*.6; s.vx *= .96
+                if s.y >= floor:
+                    s.hard = s.hard or s.vy > 4*k
+                    s.y = floor; s.sq = .72; s.sound("pop"); s.burst("dust", 10)
+                    s.vy = -s.vy*.3 if s.vy > 3*k else 0
+                    if not s.vy:
+                        if s.hard: s.do("dizzy")
+                        elif s.state != "spin": s.act("idle")
+                        s.hard = False
+            else:
+                s.y, s.vy = floor, 0
+                if s.state in ("walk", "follow"):
+                    if s.state == "follow":
+                        gap = mx-(s.x+s.W/2); s.dir = 1 if gap > 0 else -1
+                        step = 0 if abs(gap) < 8*k else .7*k
+                    else: step = .3*k
+                    s.x += step*s.dir
+                if s.t > s.until or s.state in ("held", "fall"):
+                    s.dir = random.choice((-1,1))
+                    s.act(random.choice(["idle","idle","sit","wave","dance",*EXTRA] + (["walk"]*4 if s.c["walk"] else [])),
+                          random.uniform(3,7))
+            if s.x < a.x or s.x > a.x+a.width-s.W:
+                s.x = max(a.x, min(s.x, a.x+a.width-s.W)); s.dir *= -1; s.vx = -s.vx
+            if s.state in EXTRA and EXTRA[s.state][3] and random.random() < .12:
+                if s.state == "party": s.c["effects"] and s.fireworks()
+                elif s.state != "fish" or random.random() < .2: s.burst(EXTRA[s.state][3], 2)
+            if random.random() < .0015 and s.state in ("idle","sit","walk"): s.say(random.choice(("Nhớ uống nước nhé!","Ngồi lâu rồi, vươn vai đi.","Nay làm gì thế?","Mình thích trời mưa.")))
+            if s.state == "sleep" and random.random() < .03: s.burst("z", 1)
+            if s.state == "dance" and random.random() < .12: s.burst("note", 1)
+            if s.c["rain"] and random.random() < .5:
+                s.parts.append(["rain", random.uniform(0, s.W), 0, 0, k*1.2, 1.0])
+            for p in s.parts:
+                if p[0] in ("dirt","crumb","spark","pink","mint"): p[4] += .03*k
+                p[1] += p[3]; p[2] += p[4]; p[5] -= .03 if p[0] != "rain" else .025
+            s.parts = [p for p in s.parts if p[5] > 0]
+            s.move(int(s.x), int(s.y)); s.frame += 1
+            calm = s.state in ("idle","sit","sleep") and not s.parts and not s.drag
+            if s.frame % (4 if calm else 2) == 0: s.queue_draw()
+            s.care()
+            return True
+
+        def paint(s, _, cr):
+            cr.set_operator(cairo.OPERATOR_SOURCE); cr.set_source_rgba(0,0,0,0); cr.paint()
+            cr.set_operator(cairo.OPERATOR_OVER)
+            mx, my = s.pointer()
+            look = max(-.7, min(.7, (mx-s.x-s.W/2)/400))
+            nod = max(-.3, min(.4, (my-s.y-s.H*.55)/600))
+            draw_scene(cr, s.model, s.k, s.W, s.H, s.t, s.state, s.dir, look, nod,
+                       s.sq, max(-.5, min(.5, -s.vx/(6*s.k))), s.c["rain"], s.parts, s.until)
+            if s.c["buddy"]:
+                s.model.draw(cr, s.W/2, s.H-2*s.k, s.k, .3, {}, extra=buddy(s.t, s.state in ("dance","happy","love","party")), base=[])
+            if 14*s.k < mx-s.x-s.ox < 30*s.k and 12*s.k < my-s.y-s.oy < 40*s.k:
+                for i, (key, col) in enumerate((("food",(1,.65,.2)), ("joy",(1,.4,.6)))):
+                    for n in range(10):
+                        cr.rectangle(s.ox+(12+n*2)*s.k, s.oy+(9+i*1.2)*s.k, 1.7*s.k, .9*s.k)
+                        cr.set_source_rgb(*(col if n < s.stat[key]/10 else (.25,.25,.3))); cr.fill()
+            if s.t < s.text_until: bubble(cr, s.text, max(s.k, 5), s.W, s.c["name"])
+    Pet(); Gtk.main()
+
+def draw_scene(cr, model, k, W, H, t, state, dirn=1, look=0, nod=0, sq=1, roll=0, rain=False, parts=(), until=0):
+    cx, fy = W/2, H-2*k
+    w = math.sin(t*9)
+    yaw, bob = .3, math.sin(t*2.5)*.15*k
+    p = {"head": (nod, look, 0), "rarm": (0,0,-.12), "larm": (0,0,.12)}
+    if state in ("walk", "follow"):
+        yaw = 1.1*dirn; bob = -abs(w)*.6*k
+        p.update(rarm=(w*.8,0,0), larm=(-w*.8,0,0), rleg=(-w*.8,0,0), lleg=(w*.8,0,0))
+    elif state == "wave": p["rarm"] = (0,0,-2.5+math.sin(t*10)*.35)
+    elif state == "dance":
+        yaw = math.sin(t*3)*.8; bob = -abs(w)*1.2*k
+        p.update(rarm=(0,0,-1.6-w), larm=(0,0,1.6-w), head=(0,0,w*.2))
+    elif state in ("sit", "sleep"):
+        bob = 5*k; p.update(rleg=(-1.5,-.15,0), lleg=(-1.5,.15,0))
+        if state == "sleep": p["head"] = (.35+math.sin(t*2)*.05, 0, .2)
+    elif state == "spin": yaw = t*12; p.update(rarm=(0,0,-1.5), larm=(0,0,1.5))
+    elif state in ("held", "fall"):
+        p.update(rarm=(0,0,-2.3+w*.3), larm=(0,0,2.3+w*.3), rleg=(w*.4,0,0), lleg=(-w*.4,0,0))
+    if state == "mine":
+        yaw = .55; p.update(rarm=(-1.3+math.sin(t*11)*.7,0,0), head=(.25,0,0))
+    elif state == "sword":
+        sw = math.sin(t*8); yaw = .3+sw*.4; p.update(rarm=(-1.5+sw*.9,sw*.6,0), larm=(.3,0,.3))
+    elif state == "eat":
+        p.update(rarm=(-1.2,.35,0), larm=(-1.2,-.35,0), head=(.2+abs(math.sin(t*9))*.2,0,0))
+    elif state == "fish":
+        yaw = .8; bob = 5*k; p.update(rleg=(-1.5,-.15,0), lleg=(-1.5,.15,0), rarm=(-1.3+math.sin(t*2)*.08,0,0))
+    elif state == "flip":
+        f = min(1, max(0, 1-(until-t)/1.4)); bob = -math.sin(f*math.pi)*10*k; roll = f*math.tau
+        p.update(rarm=(0,0,-2), larm=(0,0,2), rleg=(-1,0,0), lleg=(-1,0,0))
+    elif state == "party": bob = -abs(w)*2*k; p.update(rarm=(0,0,-2.7), larm=(0,0,2.7))
+    elif state == "love": p.update(rarm=(-.9,.6,0), larm=(-.9,-.6,0), head=(0,0,math.sin(t*3)*.2))
+    elif state == "happy": bob = -abs(math.sin(t*6))*2*k; p.update(rarm=(0,0,-1), larm=(0,0,1))
+    elif state == "cry":
+        p.update(rarm=(-2,.5,0), larm=(-2,-.5,0), head=(.3,math.sin(t*14)*.1,0))
+    elif state == "angry": bob = -abs(math.sin(t*14))*.8*k; p.update(rarm=(0,0,-.6), larm=(0,0,.6))
+    elif state == "wow": p.update(rarm=(0,0,-1.3), larm=(0,0,1.3), head=(-.25,0,0))
+    elif state == "shy": yaw = .3+math.sin(t*3)*.25; p.update(rarm=(.5,0,0), larm=(.5,0,0), head=(.25,0,.15))
+    elif state == "laugh": bob = -abs(math.sin(t*12))*k; p.update(head=(-.25,0,w*.1), rarm=(-.8,.6,0), larm=(-.8,-.6,0))
+    elif state == "wink": p.update(rarm=(0,0,-2.2), head=(0,0,-.2))
+    elif state == "yawn": p.update(rarm=(0,0,-2.6), larm=(0,0,2.6), head=(-.3,0,0))
+    elif state == "dizzy": yaw = .3+math.sin(t*5)*.5; roll = math.sin(t*6)*.18; p.update(head=(0,0,math.sin(t*7)*.25))
+    elif state == "think": p.update(rarm=(-2.1,.6,0), head=(-.1,.3,.15))
+    elif state == "sweat": p.update(rarm=(-2.3+w*.2,.2,0), head=(.15,0,0))
+    elif state == "scared": cx += math.sin(t*40)*.6*k; p.update(rarm=(0,0,-2), larm=(0,0,2))
+    if state in MORE:
+        r = MORE[state][6](t); p.update(r.get("p", {}))
+        yaw, roll, bob = r.get("yaw", yaw), r.get("roll", 0), r.get("bob", 0)*k
+    hands_free = state not in EXTRA and state not in ("held", "fall", "spin", "sleep")
+    if rain and hands_free:
+        p["rarm"] = (-1.4,0,0)
+    cr.save(); cr.translate(cx, fy); cr.scale(1, .28)
+    cr.arc(0, 0, 8*k, 0, math.tau); cr.restore()
+    cr.set_source_rgba(0,0,0,.22); cr.fill()
+    mood = EXTRA[state][2] if state in EXTRA else {"sleep":"closed", "dance":"happy"}.get(state)
+    if not mood and t % 4 < .15: mood = "closed"  # chớp mắt
+    umb = (umbrella() if rain and hands_free else []) + props(state) + [q for n, o, sz, col in (MORE[state][7] if state in MORE else []) for q in box(n, o, sz, col, (-4,13,0) if n == "rarm" else (0,0,0))] + face(mood, model.skin)
+    key = (state, mood, bool(umb), k, W, round(yaw,1), int(cx), int(bob), round(roll,1), round(sq,1),
+           tuple(sorted((n, tuple(round(v,1) for v in a)) for n,a in p.items())))
+    layer = model.cache.get(key)
+    if layer is None:
+        if len(model.cache) >= 90: model.cache.pop(next(iter(model.cache)))
+        layer = model.cache[key] = cairo.ImageSurface(cairo.FORMAT_ARGB32, int(W), int(H))
+        model.draw(cairo.Context(layer), cx, fy+bob, k, yaw, p, roll, sq, umb)
+    cr.set_source_surface(layer, 0, 0); cr.paint()
+    cr.set_antialias(cairo.ANTIALIAS_DEFAULT)
+    for kind, x, y, _, _, life in parts:
+        a = min(1, life*1.5)
+        if kind == "rain":
+            cr.set_source_rgba(.5,.8,1,.6); cr.set_line_width(k*.25)
+            cr.move_to(x, y); cr.line_to(x, y+k*1.5); cr.stroke()
+        elif kind in ("dirt","crumb","spark","pink","mint"):
+            col = {"dirt":(.55,.37,.22), "crumb":(.95,.75,.45), "spark":(1,.85,.25), "pink":(1,.45,.7), "mint":(.4,.95,.75)}[kind]
+            cr.set_source_rgba(*col, a); cr.rectangle(x, y, k*.8, k*.8); cr.fill()
+        elif kind == "dust":
+            cr.set_source_rgba(.8,.8,.8,a*.6);
+            r = k*(.5+life)
+            cr.rectangle(x, y, r, r); cr.fill()
+        else:
+            col = {"heart": (1,.36,.55), "star": (1,.82,.22), "note": (.62,.55,1), "z": (.62,.84,1), "drop": (.4,.75,1), "anger": (1,.3,.3), "bang": (1,.85,.25), "ques": (.7,.9,1)}[kind]
+            icon(cr, kind, x, y, k*.55, col, a)
+
+def preview(skin, out):
+    m, k = Model(skin), 8
+    W, H = 44*k, 40*k
+    s = cairo.ImageSurface(cairo.FORMAT_ARGB32, W*4, H); cr = cairo.Context(s)
+    cr.set_source_rgb(.09,.12,.2); cr.paint()
+    for i, (state, t, rain) in enumerate((("diamond",.13,False), ("tnt",0,False), ("axe",.3,False), ("lantern",.5,False))):
+        fx = [["heart",6*k,14*k,0,0,1],["star",22*k,18*k,0,0,1]] if i == 9 else []
+        cr.save(); cr.translate(i*W, 0)
+        draw_scene(cr, m, k, W, H, t, state, rain=rain, parts=fx); bubble(cr, LINES[state], k, W); cr.restore()
+    s.write_to_png(out)
+
+if __name__ == "__main__":
+    if sys.argv[1:2] == ["--preview"]:
+        preview(sys.argv[2], sys.argv[3])
+    else:
+        import gi
+        gi.require_version("Gtk", "3.0")
+        settings() if "--settings" in sys.argv else run()

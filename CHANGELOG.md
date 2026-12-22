@@ -1,11 +1,19 @@
 # Lịch sử phiên bản
 
+## 6.9.2
+
+- Rain Pet bật sẵn cho mọi người, có skin mặc định, cỡ nhỏ, đứng trên thanh tác vụ cùng bạn Giọt. Tắt trong hộp Cài đặt của pet
+- Chưa kiểm tra trên Plasma thật
+
 ## 6.9.1
 
-- Boot test QEMU: bỏ thanh tác vụ khi so ảnh, hạ ngưỡng còn 60 điểm ảnh
+- Rain Pet: báo lỗi khi skin không hợp lệ; lưu cài đặt an toàn; chat nhận đúng từ; nhấp đúp xoay không bị cắt ngang
+- Thiết lập lần đầu vẫn chạy khi mất mạng, Flathub được thêm ở lần đăng nhập sau
+- Chưa kiểm tra trên Plasma thật
 
 ## 6.9.0
 
+- Rain Pet: nhân vật 3D từ skin Minecraft, mở trong Trung tâm Rain
 - Thêm lối tắt trên màn hình nền: Trình duyệt, Tệp, Cửa hàng, Ảnh, Máy tính bỏ túi, Ghi chú (biểu tượng theo bộ Fluent)
 - Chưa kiểm tra trên Plasma thật
 

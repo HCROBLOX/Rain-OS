@@ -79,17 +79,20 @@ fi
 
 [ -f "$MARK" ] && exit 0
 
+FLATHUB_OK=1
 # Thêm kho ứng dụng Flathub cho người dùng nếu hệ thống chưa có
 if command -v flatpak >/dev/null 2>&1; then
   if ! flatpak remotes 2>/dev/null | grep -qi flathub; then
     flatpak remote-add --user --if-not-exists flathub \
-      https://dl.flathub.org/repo/flathub.flatpakrepo >/dev/null 2>&1 || exit 0
+      https://dl.flathub.org/repo/flathub.flatpakrepo >/dev/null 2>&1 || FLATHUB_OK=0  # mất mạng: thử lại lần sau
   fi
 fi
 
-touch "$MARK"
+[ "$FLATHUB_OK" = 1 ] && touch "$MARK"
 
 # Thiết lập lần đầu, chỉ trên máy đã cài (không chạy ở phiên live)
-if ! grep -qw 'boot=live' /proc/cmdline 2>/dev/null; then
+SETUP="$HOME/.config/rainos-setup-shown"
+if [ ! -f "$SETUP" ] && ! grep -qw 'boot=live' /proc/cmdline 2>/dev/null; then
+  touch "$SETUP"
   /usr/local/bin/rainos-setup
 fi

@@ -1,5 +1,5 @@
 #!/bin/sh
-VER="6.9.1"
+VER="6.9.2"
 
 # --- Tên hệ điều hành ---
 # Chuyển hướng os-release gốc của Debian để các bản cập nhật base-files không ghi đè tên Rain OS

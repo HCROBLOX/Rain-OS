@@ -15,7 +15,7 @@ try:
 except Exception:
     sys.exit(3)
 
-VER = "6.9.1"
+VER = "6.9.2"
 HOME = os.path.expanduser("~")
 MARK = os.path.join(HOME, ".config", "rainos-welcome-done")
 WELCOME = "--welcome" in sys.argv
@@ -111,6 +111,14 @@ SECTIONS = [
              "Xếp khối rơi", "Stack falling blocks", "quadrapassel", None),
             ("cards", "f004", "Bài Solitaire", "Solitaire",
              "Nhiều trò bài", "Many card games", "aisleriot", None),
+        ],
+    ),
+    (
+        "Nhân vật của tôi",
+        "My character",
+        [
+            ("pet", "f1b0", "Nhân vật 3D", "3D pet",
+             "Đổi skin, kích thước, hiệu ứng", "Skin, size, effects", BIN + "rainos-pet --settings", None),
         ],
     ),
     (
