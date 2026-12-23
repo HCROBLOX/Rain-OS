@@ -3,7 +3,7 @@
 set -euo pipefail
 SRC="$(cd "$1" && pwd)"; mkdir -p "$2"; OUT="$(cd "$2" && pwd)"
 cd "$SRC"
-rm -rf pkg ./*.deb public
+rm -rf pkg ./*.deb
 python3 tools/make_assets.py .
 
 VER="$(tr -d '[:space:]' < VERSION)"
@@ -49,9 +49,9 @@ sed "s/@VERSION@/$VER/; s/rainos-release/rainos-tools/; s/^Description: .*/Descr
   awk 'BEGIN{d=0} /^Description:/{print; d=1; print " Scripts and tools of Rain OS, updated from the Rain OS repository."; next} d==1 && /^ /{next} {print}' > "$PKG/DEBIAN/control"
 dpkg-deb --build --root-owner-group "$PKG" "rainos-tools_${VER}_all.deb"
 
-mkdir -p public/apt
-cp rainos-branding_*_all.deb rainos-release_*_all.deb rainos-tools_*_all.deb public/apt/
-cd public/apt
+mkdir -p pkg/apt
+cp rainos-branding_*_all.deb rainos-release_*_all.deb rainos-tools_*_all.deb pkg/apt/
+cd pkg/apt
 dpkg-scanpackages --multiversion . > Packages
 gzip -k -f Packages
 apt-ftparchive release . > Release
