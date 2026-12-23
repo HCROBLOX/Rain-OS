@@ -45,7 +45,6 @@ def contain_square(img, size):
 # Wide logo: mark + wordmark
 wide = with_alpha(wall.crop((430, 205, 1245, 670)))
 wide.save(os.path.join(share, "logo.png"))
-wide.save(os.path.join(plym, "logo.png"))
 
 # Square icon: R mark with ring
 mark = with_alpha(wall.crop((520, 212, 1110, 535)))
@@ -177,21 +176,22 @@ samples = [0.0] * total
 
 
 def add_drop(start, freq, gain):
+    """Tiếng "tõm": cao độ vút lên rất nhanh rồi tắt."""
     first = int(start * RATE)
-    for i in range(int(RATE * 0.5)):
+    phase = 0.0
+    for i in range(int(RATE * 0.35)):
         idx = first + i
         if idx >= total:
             break
         tt = i / RATE
-        env = math.exp(-tt * 9.0) * min(1.0, tt * 400.0)
-        samples[idx] += gain * env * (
-            math.sin(2 * math.pi * freq * tt) + 0.35 * math.sin(2 * math.pi * freq * 2 * tt)
-        )
+        phase += 2 * math.pi * freq * (1 + 0.9 * min(1.0, tt / 0.06)) / RATE
+        env = math.exp(-tt * 16.0) * min(1.0, tt * 500.0)
+        samples[idx] += gain * env * math.sin(phase)
 
 
-add_drop(0.00, 880.0, 0.30)
-add_drop(0.28, 1174.7, 0.26)
-add_drop(0.58, 1568.0, 0.22)
+add_drop(0.00, 520.0, 0.30)
+add_drop(0.24, 700.0, 0.26)
+add_drop(0.52, 930.0, 0.22)
 
 # vang nhe
 echo = samples[:]
@@ -206,3 +206,16 @@ with wave.open(os.path.join(sound_dir, "login.wav"), "wb") as w:
     w.setframerate(RATE)
     w.writeframes(b"".join(struct.pack("<h", int(x / peak * 0.8 * 32767)) for x in echo))
 print("login.wav", os.path.getsize(os.path.join(sound_dir, "login.wav")))
+
+# Tiếng thông báo: một giọt, và khai báo bộ âm thanh "rainos"
+stereo = os.path.join(sound_dir, "stereo")
+os.makedirs(stereo, exist_ok=True)
+with wave.open(os.path.join(sound_dir, "login.wav"), "rb") as r:
+    params, login = r.getparams(), r.readframes(r.getnframes())
+for name, data in (("desktop-login", login), ("message-new-instant", login[: int(RATE * 0.23) * 2]),
+                   ("dialog-information", login[: int(RATE * 0.23) * 2])):
+    with wave.open(os.path.join(stereo, name + ".wav"), "wb") as w:
+        w.setparams(params)
+        w.writeframes(data)
+with open(os.path.join(sound_dir, "index.theme"), "w") as f:
+    f.write("[Sound Theme]\nName=Rain OS\nInherits=modern-minimal-ui,freedesktop\nDirectories=stereo\n\n[stereo]\nOutputProfile=stereo\n")

@@ -14,7 +14,6 @@ Rectangle {
     property bool busy: false
     readonly property color accent: "#4db8ff"
     readonly property color accentDeep: "#1e6fd9"
-    readonly property bool rainOn: config.rain !== "false"
 
     function login() {
         root.message = ""
@@ -34,30 +33,6 @@ Rectangle {
             GradientStop { position: 0.0; color: "#8003080f" }
             GradientStop { position: 0.55; color: "#4d050a14" }
             GradientStop { position: 1.0; color: "#cc030812" }
-        }
-    }
-
-    // Mưa rơi nhẹ phía sau thẻ đăng nhập
-    Item {
-        anchors.fill: parent
-        visible: root.rainOn
-        Repeater {
-            model: 34
-            Rectangle {
-                property real seed: Math.random()
-                width: 1.5
-                height: 36 + seed * 56
-                x: Math.random() * root.width
-                radius: 1
-                rotation: 8
-                color: "#9fd4ff"
-                opacity: 0.10 + seed * 0.22
-                NumberAnimation on y {
-                    from: -120; to: root.height + 40
-                    duration: 1500 + seed * 1700
-                    loops: Animation.Infinite
-                }
-            }
         }
     }
 
@@ -85,7 +60,7 @@ Rectangle {
         width: 380; height: cardColumn.implicitHeight + 56
         anchors.horizontalCenter: parent.horizontalCenter
         y: parent.height * 0.34
-        radius: 26
+        radius: 16
         color: "#b30b1426"
         border.color: "#38a8d4ff"; border.width: 1
 

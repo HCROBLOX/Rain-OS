@@ -1,6 +1,6 @@
 #!/bin/bash
 # Màn hình chào Rain OS
-VER="6.9.2"
+VER="8.0.0"
 MARK="$HOME/.config/rainos-welcome-done"
 
 LIVE=0
@@ -13,6 +13,12 @@ t() { if [ "$VI" = 1 ]; then printf '%s' "$1"; else printf '%s' "$2"; fi; }
 
 if [ "$1" != "--force" ] && [ -f "$MARK" ]; then
   exit 0
+fi
+
+# Máy đã cài, lần đầu: để cửa sổ Thiết lập chạy trước, lần đăng nhập sau mới chào
+if [ "$1" != "--force" ] && [ "$LIVE" = 0 ]; then
+  [ -f "$HOME/.config/rainos-setup-shown" ] || exit 0
+  pgrep -f /usr/local/bin/rainos-setup >/dev/null 2>&1 && exit 0
 fi
 
 # Ưu tiên Trung tâm Rain (GTK). Mã thoát 3 nghĩa là GTK không dùng được, rơi về bản zenity bên dưới.

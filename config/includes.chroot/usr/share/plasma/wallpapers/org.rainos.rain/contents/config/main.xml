@@ -7,17 +7,5 @@
     <entry name="Image" type="String">
       <default>file:///usr/share/backgrounds/rainos/rain-os.png</default>
     </entry>
-    <entry name="RainEnabled" type="Bool">
-      <default>true</default>
-    </entry>
-    <entry name="Intensity" type="Int">
-      <default>2</default>
-    </entry>
-    <entry name="Droplets" type="Bool">
-      <default>true</default>
-    </entry>
-    <entry name="PauseWhenCovered" type="Bool">
-      <default>true</default>
-    </entry>
   </group>
 </kcfg>

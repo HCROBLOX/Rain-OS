@@ -1,0 +1,137 @@
+#!/usr/bin/python3
+"""Máy đang nặng vì đâu: ứng dụng ngốn CPU/RAM và ứng dụng tự khởi động."""
+import glob, os, signal
+import sys
+import gi
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gdk, GLib, Gtk
+
+sys.path.insert(0, os.environ.get("RAINOS_SHARE", "/usr/share/rainos"))
+import rainos_ui  # noqa: E402
+
+KEEP = ("plasmashell", "kwin_wayland", "kwin_x11", "Xorg", "Xwayland", "systemd", "dbus-daemon", "rainos-usage")
+USER_AUTO = os.path.expanduser("~/.config/autostart")
+TICK = os.sysconf("SC_CLK_TCK")
+PAGE = os.sysconf("SC_PAGE_SIZE")
+
+
+def sample():
+    out = {}
+    for d in glob.glob("/proc/[0-9]*"):
+        try:
+            if os.stat(d).st_uid != os.getuid():
+                continue
+            with open(d + "/stat") as f:
+                head, rest = f.read().rsplit(")", 1)
+            v = rest.split()
+            out[int(d[6:])] = (head.split("(", 1)[1], (int(v[11]) + int(v[12])) / TICK, int(v[21]) * PAGE / 1048576, v[19])
+        except (OSError, ValueError, IndexError):
+            pass
+    return out
+
+
+def autostarts():
+    """Chỉ liệt kê mục của bạn và của Rain OS, để không tắt nhầm dịch vụ hệ thống."""
+    files = {os.path.basename(p): p for p in glob.glob("/etc/xdg/autostart/rainos-*.desktop")}
+    files.update({os.path.basename(p): p for p in glob.glob(USER_AUTO + "/*.desktop")})
+    for name, path in sorted(files.items()):
+        try:
+            with open(path, encoding="utf-8") as f:
+                lines = f.read().splitlines()
+        except (OSError, UnicodeDecodeError):
+            continue
+        title = next((l[5:] for l in lines if l.startswith("Name=")), name)
+        yield name, title, "Hidden=true" not in lines, lines
+
+
+def set_autostart(name, lines, on):
+    os.makedirs(USER_AUTO, exist_ok=True)
+    lines = [l for l in lines if not l.startswith("Hidden=")]
+    if not on:
+        at = lines.index("[Desktop Entry]") + 1 if "[Desktop Entry]" in lines else len(lines)
+        lines.insert(at, "Hidden=true")
+    with open(os.path.join(USER_AUTO, name), "w", encoding="utf-8") as f:
+        f.write("\n".join(lines) + "\n")
+
+
+class Usage(Gtk.Window):
+    def __init__(self):
+        super().__init__(title="Máy đang nặng vì đâu")
+        rainos_ui.fit(self, 520, 440)
+        book = Gtk.Notebook()
+        self.add(book)
+
+        page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, border_width=10)
+        self.store = Gtk.ListStore(int, str, str, str, str)
+        self.view = Gtk.TreeView(model=self.store)
+        for i, title in enumerate(("Ứng dụng", "CPU %", "RAM (MB)"), 1):
+            self.view.append_column(Gtk.TreeViewColumn(title, Gtk.CellRendererText(), text=i))
+        scroll = Gtk.ScrolledWindow()
+        scroll.add(self.view)
+        page.pack_start(scroll, True, True, 0)
+        stop = Gtk.Button(label="Tắt ứng dụng đang chọn")
+        stop.connect("clicked", self.stop)
+        page.pack_start(stop, False, False, 0)
+        book.append_page(page, Gtk.Label(label="Đang chạy"))
+
+        auto = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, border_width=10)
+        for name, title, on, lines in autostarts():
+            box = Gtk.CheckButton(label=title)
+            box.set_active(on)
+            box.connect("toggled", lambda w, n=name, l=lines: set_autostart(n, l, w.get_active()))
+            auto.pack_start(box, False, False, 0)
+        scroll = Gtk.ScrolledWindow()
+        scroll.add(auto)
+        book.append_page(scroll, Gtk.Label(label="Tự khởi động"))
+
+        self.prev, self.when = sample(), GLib.get_monotonic_time()
+        GLib.timeout_add(500, lambda: self.refresh() and False)
+        GLib.timeout_add_seconds(3, self.refresh)
+
+    def refresh(self):
+        now, when = sample(), GLib.get_monotonic_time()
+        dt = max(0.1, (when - self.when) / 1e6)
+        rows = []
+        for pid, (name, cpu, ram, start) in now.items():
+            old = self.prev.get(pid)
+            use = (cpu - old[1]) / dt * 100 if old and old[3] == start else 0
+            rows.append((use, ram, pid, name, start))
+        self.prev, self.when = now, when
+        chosen = self.selected()
+        self.store.clear()
+        for use, ram, pid, name, start in sorted(rows, reverse=True)[:25]:
+            it = self.store.append([pid, name, "%.0f" % use, "%.0f" % ram, start])
+            if chosen and chosen[0] == pid:
+                self.view.get_selection().select_iter(it)
+        return True
+
+    def selected(self):
+        model, it = self.view.get_selection().get_selected()
+        return (model[it][0], model[it][1], model[it][4]) if it else None
+
+    def stop(self, _button):
+        sel = self.selected()
+        if not sel:
+            return
+        pid, name, start = sel
+        if name.startswith(KEEP):
+            text, buttons = "%s là thành phần của hệ thống, không nên tắt." % name, Gtk.ButtonsType.OK
+        else:
+            text, buttons = "Tắt %s? Việc chưa lưu có thể mất." % name, Gtk.ButtonsType.YES_NO
+        d = Gtk.MessageDialog(transient_for=self, modal=True, buttons=buttons, text=text)
+        yes = d.run() == Gtk.ResponseType.YES
+        d.destroy()
+        now = sample().get(pid)
+        if yes and now and now[3] == start:
+            try:
+                os.kill(pid, signal.SIGTERM)
+            except OSError:
+                pass
+
+
+if __name__ == "__main__":
+    rainos_ui.load()
+    win = Usage()
+    win.connect("destroy", Gtk.main_quit)
+    win.show_all()
+    Gtk.main()

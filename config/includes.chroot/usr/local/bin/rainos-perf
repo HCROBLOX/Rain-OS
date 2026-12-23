@@ -1,0 +1,150 @@
+#!/usr/bin/python3
+"""Mức hiệu năng: rainos-perf nhe|vua|dep|toggle|game|restore|status
+nhe: tắt animation, làm mờ, pet. vua: có animation, tắt làm mờ và pet. dep: trả lại cài đặt của bạn.
+game: bật/tắt chế độ Chơi game (mức nhẹ + không làm phiền), tắt đi thì về mức trước đó."""
+import json, os, signal, subprocess, sys
+
+CONF = os.path.expanduser("~/.config")
+LEVEL = os.path.join(CONF, "rainos-perf")
+SAVED = os.path.join(CONF, "rainos-perf-saved")
+GAME = os.path.join(CONF, "rainos-game")
+ANIM = ("kdeglobals", "KDE", "AnimationDurationFactor")
+BLUR = ("kwinrc", "Plugins", "blurEnabled")
+CORNERS = ("kwinrc", "Plugins", "kwin4_effect_shapecornersEnabled")
+
+
+def read(path, default=""):
+    try:
+        with open(path) as f:
+            return f.read().strip()
+    except OSError:
+        return default
+
+
+def write(path, text):
+    os.makedirs(CONF, exist_ok=True)
+    with open(path, "w") as f:
+        f.write(text)
+
+
+def run(*cmd):
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=8).stdout.strip()
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+
+
+def get(key):
+    f, g, k = key
+    return run("kreadconfig6", "--file", f, "--group", g, "--key", k)
+
+
+def put(key, value):
+    f, g, k = key
+    extra = ["--delete"] if value == "" else [value]
+    run("kwriteconfig6", "--file", f, "--group", g, "--key", k, *extra)
+
+
+def level():
+    v = read(LEVEL, "dep")
+    return v if v in ("nhe", "vua", "dep") else "dep"
+
+
+def game_pid():
+    pid = read(GAME)
+    if pid.isdigit() and "dnd-hold" in read("/proc/%s/cmdline" % pid).replace("\0", " "):
+        return int(pid)
+    return 0
+
+
+def apply(name):
+    """Áp một mức lên KDE. Lần đầu rời mức đẹp thì nhớ cài đặt cũ để trả lại đúng."""
+    if name != "dep":
+        if not os.path.exists(SAVED):
+            write(SAVED, json.dumps([get(ANIM), get(BLUR), get(CORNERS)]))
+        put(ANIM, "0" if name == "nhe" else "0.75")
+        put(BLUR, "false")
+        if name == "nhe":
+            put(CORNERS, "false")
+        else:  # mức Vừa giữ bo góc
+            try:
+                saved = json.loads(read(SAVED, "[]"))
+            except ValueError:
+                saved = []
+            put(CORNERS, saved[2] if len(saved) > 2 else "")
+    elif os.path.exists(SAVED):
+        try:
+            anim, blur, *rest = json.loads(read(SAVED))
+        except ValueError:
+            anim, blur, rest = "", "", []
+        put(ANIM, anim)
+        put(BLUR, blur)
+        if rest:
+            put(CORNERS, rest[0])
+        os.remove(SAVED)
+    run("gdbus", "emit", "--session", "--object-path", "/KGlobalSettings",
+        "--signal", "org.kde.KGlobalSettings.notifyChange", "3", "0")
+    run("gdbus", "call", "--session", "--dest", "org.kde.KWin", "--object-path", "/KWin",
+        "--method", "org.kde.KWin.reconfigure")
+
+
+def dnd_hold():
+    """Giữ chế độ Không làm phiền cho đến khi tiến trình này bị tắt."""
+    from gi.repository import Gio, GLib
+    bus = Gio.bus_get_sync(Gio.BusType.SESSION)
+    try:
+        bus.call_sync("org.freedesktop.Notifications", "/org/freedesktop/Notifications",
+                      "org.freedesktop.Notifications", "Inhibit",
+                      GLib.Variant("(ssa{sv})", ("rainos-center", "Chơi game", {})),
+                      None, 0, 3000, None)
+    except GLib.Error as e:
+        print(e, file=sys.stderr)
+    GLib.MainLoop().run()
+
+
+def notify(text):
+    run("notify-send", "Rain OS", text)
+
+
+def main(cmd):
+    if cmd == "dnd-hold":
+        dnd_hold()
+    elif cmd in ("nhe", "vua", "dep"):
+        write(LEVEL, cmd)
+        if not game_pid():
+            apply(cmd)
+        notify({"nhe": "Mức Nhẹ: tắt hiệu ứng và pet.", "vua": "Mức Vừa: tắt làm mờ và pet.",
+                "dep": "Mức Đẹp: trả lại hiệu ứng của bạn."}[cmd])
+    elif cmd == "toggle":
+        main("nhe" if level() == "dep" else "dep")
+    elif cmd == "game":
+        pid = game_pid()
+        if pid:
+            os.kill(pid, signal.SIGTERM)
+            os.remove(GAME)
+            apply(level())
+            notify("Đã tắt chế độ Chơi game.")
+        else:
+            notify("Chế độ Chơi game: ẩn pet, tắt hiệu ứng, chặn thông báo.")
+            p = subprocess.Popen([sys.executable, os.path.abspath(__file__), "dnd-hold"],
+                                 start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            write(GAME, str(p.pid))
+            apply("nhe")
+    elif cmd == "reapply":  # sau khi rainos-theme ghi lại hiệu ứng
+        current = "nhe" if game_pid() else level()
+        if current != "dep":
+            apply(current)
+    elif cmd == "restore":  # lúc đăng nhập: chế độ game không sống qua lần khởi động lại
+        if os.path.exists(GAME) and not game_pid():
+            os.remove(GAME)
+            apply(level())
+    elif cmd == "status":
+        print(level(), "game" if game_pid() else "")
+    else:
+        print(__doc__, file=sys.stderr)
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1] if len(sys.argv) > 1 else "status"))

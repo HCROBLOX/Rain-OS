@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Dọn dẹp ổ đĩa
+Exec=/usr/local/bin/rainos-hub cleanup
+Icon=edit-clear-all
+Terminal=false
+Categories=Utility;

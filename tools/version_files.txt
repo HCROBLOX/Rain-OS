@@ -3,7 +3,6 @@
 VERSION
 build.sh
 .github/workflows/build.yml
-.github/workflows/pages.yml
 config/hooks/normal/9000-rainos.hook.chroot
 config/hooks/normal/9040-rainos-calamares.hook.chroot
 config/includes.chroot/usr/local/bin/rainos-center
@@ -15,3 +14,6 @@ README.md
 site/index.html
 docs/RELEASE.md
 config/includes.chroot/usr/share/plasma/wallpapers/org.rainos.rain/metadata.json
+config/includes.chroot/usr/share/plasma/plasmoids/org.rainos.notify/metadata.json
+config/includes.chroot/usr/share/plasma/plasmoids/org.rainos.start/metadata.json
+config/includes.chroot/usr/share/plasma/plasmoids/org.rainos.control/metadata.json

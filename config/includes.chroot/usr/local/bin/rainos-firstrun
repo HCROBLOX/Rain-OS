@@ -16,9 +16,12 @@ if grep -qw 'boot=live' /proc/cmdline 2>/dev/null; then
   if systemd-detect-virt -q 2>/dev/null; then
     timeout 3 sudo -n sh -c "echo RAINOS_LIVE_DESKTOP_OK user=$(id -un) > /dev/ttyS0" 2>/dev/null || true
     # Sau khi desktop dựng xong, báo plugin ảnh nền đang dùng và số dòng lỗi QML liên quan trong nhật ký plasmashell.
-    # CI so sánh với org.rainos.rain, rồi chụp màn hình hai lần để chắc mưa thật sự đang rơi.
+    # CI so sánh với org.rainos.rain.
     (
       sleep 50
+      D="$(/usr/local/bin/rainos-doctor --ci 2>/dev/null | tail -n 1)"
+      case "$D" in "RAINOS_DOCTOR fail="*) D="$(echo "$D" | tr -cd 'A-Za-z0-9_=, ')" ;; *) D="RAINOS_DOCTOR fail=khong-chay" ;; esac
+      timeout 3 sudo -n sh -c "echo '$D' > /dev/ttyS0" 2>/dev/null || true
       PL=$(gdbus call --session --dest org.kde.plasmashell --object-path /PlasmaShell \
              --method org.kde.PlasmaShell.evaluateScript "print(desktops()[0].wallpaperPlugin)" 2>/dev/null \
              | grep -o 'org\.[A-Za-z0-9_.]*' | head -n 1)
@@ -32,7 +35,7 @@ fi
 if [ ! -f "$HOME/.config/rainos-icons-done" ]; then
   D="$(xdg-user-dir DESKTOP 2>/dev/null)"; D="${D:-$HOME/Desktop}"
   mkdir -p "$D"
-  printf '[Desktop Entry]\nType=Application\nName=Máy tính\nIcon=computer\nExec=/usr/local/bin/rainos-thispc\n' > "$D/computer.desktop"
+  printf '[Desktop Entry]\nType=Application\nName=Máy tính\nIcon=rainos-computer\nExec=/usr/local/bin/rainos-thispc\n' > "$D/computer.desktop"
   printf '[Desktop Entry]\nType=Link\nName=Thùng rác\nIcon=user-trash\nURL=trash:/\n' > "$D/trash.desktop"
   chmod +x "$D/computer.desktop"
   touch "$HOME/.config/rainos-icons-done"
@@ -54,7 +57,7 @@ if [ ! -f "$HOME/.config/rainos-shortcuts-done" ]; then
   shortcut rainos-impress "Trình chiếu" libreoffice "libreoffice --impress" libreoffice-impress
   shortcut rainos-pdf     "Đọc PDF"     okular      "okular %U"             okular
   shortcut rainos-unikey  "Unikey"      fcitx5-configtool "fcitx5-configtool" fcitx
-  shortcut rainos-setting "Cài đặt"     rainos-settings "/usr/local/bin/rainos-settings" preferences-system
+  shortcut rainos-setting "Cài đặt"     rainos-settings "/usr/local/bin/rainos-settings" rainos-settings
   touch "$HOME/.config/rainos-shortcuts-done"
 fi
 

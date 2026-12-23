@@ -5,6 +5,6 @@ Name[vi]=Ảnh nền Rain OS
 Comment=Choose a Rain wallpaper
 Comment[vi]=Chọn ảnh nền mưa của Rain OS
 Exec=/usr/local/bin/rainos-wallpaper-picker
-Icon=preferences-desktop-wallpaper
+Icon=rainos-wallpaper
 Terminal=false
 Categories=System;Settings;

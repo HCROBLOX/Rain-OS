@@ -1,0 +1,41 @@
+#!/bin/bash
+# Kiểm tra sức khỏe Rain OS. rainos-doctor: ghi báo cáo ~/rainos-doctor.txt. --ci: thêm một dòng tóm tắt cho CI.
+OUT="${RAINOS_DOCTOR_OUT:-$HOME/rainos-doctor.txt}"
+P="${RAINOS_PLASMOIDS:-/usr/share/plasma/plasmoids}"
+fail=0; failed=""
+: > "$OUT" || exit 2
+say() { echo "$*" | tee -a "$OUT"; }
+ok() { say "OK    $1"; }
+ko() { say "LOI   $1"; fail=$((fail + 1)); failed="$failed $2"; }
+say "Rain OS doctor $(date +%F_%T) phien ban $(cat /usr/share/rainos/VERSION 2>/dev/null || echo '?')"
+
+# Nạp thử từng widget trong cửa sổ riêng, bắt lỗi QML
+for w in start control notify lunar weather; do
+  id=org.rainos.$w
+  if [ ! -f "$P/$id/contents/ui/main.qml" ]; then ko "thieu widget $id" "$w"; continue; fi
+  command -v plasmawindowed >/dev/null 2>&1 || { say "BOQUA $id (khong co plasmawindowed)"; continue; }
+  log="$(timeout 12 plasmawindowed "$id" 2>&1)"; rc=$?
+  err="$(echo "$log" | grep -E "$id.*\.qml:[0-9]+|Error loading QML|is not installed|TypeError|ReferenceError")"
+  if [ -n "$err" ]; then ko "widget $id" "$w"; echo "$err" | head -n 10 >> "$OUT"
+  elif [ $rc != 0 ] && [ $rc != 124 ]; then ko "widget $id thoat ma $rc" "$w"
+  else ok "widget $id"; fi
+done
+
+if [ "$(kreadconfig6 --file kwinrc --group Plugins --key kwin4_effect_shapecornersEnabled 2>/dev/null)" = true ]; then
+  r="$(gdbus call --session --dest org.kde.KWin --object-path /Effects --method org.kde.kwin.Effects.isEffectLoaded kwin4_effect_shapecorners 2>/dev/null)"
+  case "$r" in "(true,)") ok "bo goc cua so" ;; *) ko "bo goc cua so chua nap (${r:-khong tra loi})" corners ;; esac
+else
+  say "BOQUA bo goc cua so dang tat"
+fi
+
+# Phần cứng: chỉ ghi nhận, không tính là lỗi
+say "--- Phan cung"
+say "Wi-Fi: $(nmcli -t -f WIFI radio 2>/dev/null || echo khong-ro)"
+say "Am thanh: $(wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null || echo khong-ro)"
+lspci 2>/dev/null | grep -Ei 'vga|3d|display' >> "$OUT"
+say "Muc hieu nang: $(rainos-perf status 2>/dev/null)"
+say "--- Nhat ky lien quan (xem lai truoc khi gui cho nguoi khac)"
+journalctl --user -b --no-pager 2>/dev/null | grep -iE 'rainos|\.qml|kwin|plasmashell' | tail -n 150 >> "$OUT"
+say "Tong so loi: $fail. Bao cao: $OUT"
+[ "$1" = --ci ] && echo "RAINOS_DOCTOR fail=$fail items=$(echo $failed | tr ' ' ,)"
+[ $fail = 0 ]

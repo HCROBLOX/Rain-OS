@@ -1,0 +1,10 @@
+{
+  "KPackageStructure": "Plasma/Applet",
+  "X-Plasma-API-Minimum-Version": "6.0",
+  "KPlugin": {
+    "Id": "org.rainos.notify",
+    "Name": "Thông báo và lịch",
+    "Icon": "notifications",
+    "Version": "8.0.0"
+  }
+}

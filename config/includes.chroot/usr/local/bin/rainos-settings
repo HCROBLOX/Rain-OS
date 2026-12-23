@@ -7,6 +7,9 @@ import subprocess
 import sys
 import unicodedata
 
+sys.path.insert(0, os.environ.get("RAINOS_SHARE", "/usr/share/rainos"))
+import rainos_ui  # noqa: E402
+
 BIN = "/usr/local/bin/"
 
 # (biểu tượng, tên, mô tả, [(tên mục, "kcm:<id>" hoặc lệnh)])
@@ -20,12 +23,11 @@ CATEGORIES = [
         ("Chuột", "kcm:kcm_mouse"), ("Bàn phím", "kcm:kcm_keyboard"),
         ("Tay cầm chơi game", "kcm:kcm_gamecontroller")]),
     ("smartphone", "Điện thoại", "Liên kết Android, iPhone", [
-        ("KDE Connect", "kcm:kcm_kdeconnect")]),
+        ("Hướng dẫn ghép đôi", BIN + "rainos-hub phone"), ("KDE Connect", "kcm:kcm_kdeconnect")]),
     ("preferences-system-network", "Mạng và Internet", "Wi-Fi, mạng dây, VPN", [
         ("Kết nối mạng", "kcm:kcm_networkmanagement")]),
     ("preferences-desktop-theme", "Cá nhân hóa", "Ảnh nền, khóa màn hình, màu sắc", [
-        ("Ảnh nền mưa", BIN + "rainos-wallpaper-picker"), ("Sáng hoặc tối", BIN + "rainos-theme"),
-        ("Kiểu menu Start", BIN + "rainos-startmenu"),
+        ("Ảnh nền", BIN + "rainos-wallpaper-picker"), ("Sáng hoặc tối", BIN + "rainos-theme"),
         ("Kiểu giao diện", BIN + "rainos-layout"), ("Màu sắc", "kcm:kcm_colors"),
         ("Khóa màn hình", "kcm:kcm_screenlocker")]),
     ("preferences-desktop-default-applications", "Ứng dụng", "Cài, gỡ, ứng dụng mặc định", [
@@ -37,15 +39,15 @@ CATEGORIES = [
         ("Bộ gõ Unikey", "fcitx5-configtool")]),
     ("applications-games", "Trò chơi", "Steam, driver đồ họa, hiệu năng", [
         ("Steam", BIN + "rainos-flatpak com.valvesoftware.Steam Steam"),
-        ("Driver đồ họa", BIN + "rainos-drivers"), ("Chế độ hiệu năng", BIN + "rainos-power")]),
+        ("Driver đồ họa", BIN + "rainos-drivers"), ("Mức hiệu năng (Trung tâm Rain)", BIN + "rainos-center"), ("Chế độ nguồn", BIN + "rainos-power")]),
     ("preferences-desktop-accessibility", "Trợ năng", "Hỗ trợ tiếp cận", [
-        ("Trợ năng", "kcm:kcm_access"), ("Hiệu ứng đồ họa", BIN + "rainos-effects")]),
+        ("Trợ năng", "kcm:kcm_access"), ("Phiên tập trung", BIN + "rainos-hub focus"), ("Chuyển từ Windows", BIN + "rainos-hub guide")]),
     ("system-search", "Tìm kiếm", "Tìm tệp, kết quả tìm kiếm", [
         ("Lập chỉ mục tệp", "kcm:kcm_baloofile"), ("Kết quả tìm kiếm", "kcm:kcm_plasmasearch")]),
     ("preferences-security", "Quyền riêng tư", "Tường lửa, lịch sử gần đây", [
         ("Tường lửa", "gufw"), ("Lịch sử gần đây", "kcm:kcm_recentFiles")]),
     ("system-software-update", "Cập nhật và bảo mật", "Cập nhật, điểm khôi phục, sao lưu", [
-        ("Cập nhật", BIN + "rainos-update"), ("Điểm khôi phục", BIN + "rainos-snapshot"),
+        ("Cập nhật", BIN + "rainos-hub updates"), ("Dọn dẹp ổ đĩa", BIN + "rainos-hub cleanup"), ("Điểm khôi phục", BIN + "rainos-snapshot"),
         ("Sao lưu", "timeshift-launcher")]),
 ]
 
@@ -81,24 +83,7 @@ def main():
     gi.require_version("Gtk", "3.0")
     from gi.repository import Gdk, Gtk
 
-    css = Gtk.CssProvider()
-    css.load_from_data(b"""
-    window, scrolledwindow, viewport, list { background-color: #08111f; }
-    label { color: #ffffff; }
-    label.desc { color: #8aa3c8; font-size: 12px; }
-    label.title { font-size: 26px; font-weight: bold; }
-    row { border-radius: 6px; padding: 8px 10px; margin: 1px 8px; border-left: 3px solid transparent; }
-    row:hover { background-color: #0b1426; }
-    row:selected { background-color: #13264a; border-left-color: #4db8ff; }
-    button.card { background-image: none; background-color: #0b1426; border: 1px solid #1c2c4a;
-                  box-shadow: none; border-radius: 8px; padding: 14px 16px; }
-    button.card:hover { background-color: #13264a; }
-    image { color: #4db8ff; }
-    entry { background-color: #0b1426; color: #ffffff; border: 1px solid #1c2c4a;
-            border-bottom: 2px solid #4db8ff; border-radius: 6px; padding: 6px 10px; }
-    """)
-    Gtk.StyleContext.add_provider_for_screen(
-        Gdk.Screen.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+    rainos_ui.load()
 
     cats = available(CATEGORIES, installed_kcms())
 
@@ -123,7 +108,13 @@ def main():
         btn = Gtk.Button()
         btn.get_style_context().add_class("card")
         row = Gtk.Box(spacing=16)
-        row.pack_start(image(icon), False, False, 0)
+        bubble = Gtk.Box()
+        bubble.get_style_context().add_class("icon-bubble")
+        bubble.set_valign(Gtk.Align.CENTER)
+        glyph = image(icon + "-symbolic")
+        glyph.set_hexpand(True)
+        bubble.pack_start(glyph, True, True, 0)
+        row.pack_start(bubble, False, False, 0)
         col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
         col.set_valign(Gtk.Align.CENTER)
         col.pack_start(label(name), False, False, 0)
@@ -136,7 +127,7 @@ def main():
         return btn
 
     win = Gtk.Window(title="Cài đặt")
-    win.set_default_size(1100, 700)
+    rainos_ui.fit(win, 1100, 700)
     win.set_position(Gtk.WindowPosition.CENTER)
     win.connect("destroy", Gtk.main_quit)
     outer = Gtk.Box()
@@ -144,7 +135,7 @@ def main():
 
     # Cột trái: tài khoản, ô tìm kiếm, danh sách mục
     side = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
-    side.set_size_request(290, -1)
+    side.set_size_request(250, -1)
     side.set_margin_top(20)
     who = Gtk.Box(spacing=12)
     who.set_margin_start(20)
@@ -163,6 +154,7 @@ def main():
     side.pack_start(search, False, False, 0)
 
     nav = Gtk.ListBox()
+    nav.get_style_context().add_class("nav")
     for icon, name, _desc, _items in cats:
         row = Gtk.Box(spacing=12)
         row.pack_start(image(icon, Gtk.IconSize.MENU), False, False, 0)

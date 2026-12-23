@@ -9,7 +9,7 @@ top.lengthMode = "fill";
 
 var logo = top.addWidget("org.kde.plasma.kickoff");
 logo.currentConfigGroup = ["General"];
-logo.writeConfig("icon", "/usr/share/rainos/icon-128.png");
+logo.writeConfig("icon", "/usr/share/icons/hicolor/scalable/apps/rainos-start.svg");
 
 top.addWidget("org.kde.plasma.appmenu");
 top.addWidget("org.kde.plasma.panelspacer");

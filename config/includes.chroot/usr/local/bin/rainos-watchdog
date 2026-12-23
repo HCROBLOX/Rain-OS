@@ -1,0 +1,17 @@
+#!/bin/bash
+# Lúc đăng nhập: tự lùi khi Plasma sập liên tục hoặc hiệu ứng bo góc không nạp được (ví dụ sau khi cập nhật KDE)
+sleep "${RAINOS_WAIT:-45}"
+tell() { notify-send "Rain OS" "$1" 2>/dev/null; }
+q() { gdbus call --session --dest org.kde.KWin --object-path "$1" --method "$2" "${@:3}" 2>/dev/null; }
+
+n="$(systemctl --user show plasma-plasmashell.service -p NRestarts --value 2>/dev/null)"
+if [ "${n:-0}" -ge 3 ] 2>/dev/null; then
+  rainos-safe on && tell "Thanh tác vụ bị sập nhiều lần nên đã chuyển sang giao diện an toàn. Trở lại: rainos-safe off"
+  exit 0
+fi
+[ "$(kreadconfig6 --file kwinrc --group Plugins --key kwin4_effect_shapecornersEnabled 2>/dev/null)" = true ] || exit 0
+# chỉ hành động khi KWin đang dựng hình và trả lời rõ là chưa nạp
+[ "$(q /Compositor org.freedesktop.DBus.Properties.Get org.kde.kwin.Compositing active)" = "(<true>,)" ] || exit 0
+[ "$(q /Effects org.kde.kwin.Effects.isEffectLoaded kwin4_effect_shapecorners)" = "(false,)" ] || exit 0
+rainos-safe goc off
+tell "Hiệu ứng bo góc không nạp được nên đã tắt. Thử bật lại: rainos-safe goc on"

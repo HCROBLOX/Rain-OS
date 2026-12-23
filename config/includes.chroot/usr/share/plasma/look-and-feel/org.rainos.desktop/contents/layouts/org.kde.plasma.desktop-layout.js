@@ -1,24 +1,23 @@
-// Rain OS: kiểu Windows 11 (thời tiết và lịch âm bên trái; Start, Tìm kiếm, Task View, Widgets và biểu tượng ở giữa; khay hệ thống và đồng hồ bên phải)
+// Rain OS 8.0: thanh đảo nổi ở giữa (Start, ứng dụng, khay, đồng hồ, trung tâm điều khiển). Thời tiết và lịch âm nằm trong Widgets.
 panels().forEach(function (old) { old.remove(); });
 
 var bar = new Panel();
 bar.location = "bottom";
-bar.height = 52;
+bar.height = 48;
 bar.floating = true;        // thanh nổi cách mép dưới, bo góc, như thanh tác vụ Windows 11 mới
-bar.lengthMode = "fill";
+bar.lengthMode = "fit";      // đảo gọn theo nội dung
+bar.alignment = "center";
 bar.hiding = "none";        // luôn hiện
 try { bar.opacityMode = "translucent"; } catch (e) {}   // nền trong mờ, ăn với hiệu ứng làm mờ của KWin
 // Dự phòng nếu bản Plasma không có thuộc tính opacityMode: ghi thẳng khóa của panel (0 tự động, 1 đục, 2 trong mờ)
 try { bar.currentConfigGroup = ["General"]; bar.writeConfig("panelOpacity", 2); bar.currentConfigGroup = []; } catch (e) {}
 
-bar.addWidget("org.rainos.weather");
-bar.addWidget("org.rainos.lunar");
+var narrow = screenGeometry(bar.screen).width < 1200;
 
-bar.addWidget("org.kde.plasma.panelspacer");
-
-var start = bar.addWidget("org.kde.plasma.kickoff");
+var start = bar.addWidget("org.rainos.start");
+if (!start) start = bar.addWidget("org.kde.plasma.kickoff");   // dự phòng
 start.currentConfigGroup = ["General"];
-start.writeConfig("icon", "/usr/share/rainos/icon-128.png");
+start.writeConfig("icon", "/usr/share/icons/hicolor/scalable/apps/rainos-start.svg");
 start.writeConfig("favorites", [
     "firefox-esr.desktop", "org.kde.dolphin.desktop", "org.kde.konsole.desktop",
     "rainos-center.desktop", "org.kde.discover.desktop", "systemsettings.desktop",
@@ -41,6 +40,13 @@ tasks.writeConfig("launchers", [
     "applications:rainos-center.desktop",
     "applications:org.kde.discover.desktop"
 ]);
+if (narrow) tasks.writeConfig("launchers", [
+    "applications:rainos-search.desktop",
+    "applications:rainos-widgets.desktop",
+    "applications:firefox-esr.desktop",
+    "applications:org.kde.dolphin.desktop",
+    "applications:rainos-center.desktop"
+]);
 tasks.writeConfig("maxStripes", 1);          // một hàng biểu tượng như Windows 11
 tasks.writeConfig("iconSpacing", 2);         // biểu tượng thưa hơn, dễ bấm và dễ nhìn
 tasks.writeConfig("groupingStrategy", 2);    // gộp cửa sổ cùng ứng dụng vào một biểu tượng
@@ -49,8 +55,17 @@ tasks.writeConfig("indicateAudioStreams", true);
 tasks.writeConfig("interactiveMute", true);  // bấm biểu tượng loa trên ứng dụng để tắt tiếng
 tasks.writeConfig("fill", false);            // biểu tượng gọn ở giữa, không kéo giãn hết thanh
 
-bar.addWidget("org.kde.plasma.panelspacer");
-bar.addWidget("org.kde.plasma.systemtray");
+var tray = bar.addWidget("org.kde.plasma.systemtray");
+
+var notify = bar.addWidget("org.rainos.control");
+if (notify) notify.globalShortcut = "Meta+N";
+
+// Wi-Fi và loa đã gộp vào nút trung tâm điều khiển: đưa bản trong khay vào mục ẩn
+if (notify) try {
+    var box = desktopById(tray.readConfig("SystrayContainmentId"));
+    box.currentConfigGroup = ["General"];
+    box.writeConfig("hiddenItems", ["org.kde.plasma.networkmanagement", "org.kde.plasma.volume"]);
+} catch (e) {}
 
 var clock = bar.addWidget("org.kde.plasma.digitalclock");
 clock.currentConfigGroup = ["Appearance"];
@@ -60,6 +75,7 @@ clock.writeConfig("showDate", true);
 clock.writeConfig("dateDisplayFormat", "BelowTime");
 clock.writeConfig("dateFormat", "custom");
 clock.writeConfig("customDateFormat", "dd/MM/yyyy");
+
 
 bar.addWidget("org.kde.plasma.showdesktop");
 
@@ -72,7 +88,7 @@ desktops().forEach(function (d) {
     d.writeConfig("textLines", 2);
 });
 
-// Ảnh nền mặc định của Rain OS: ảnh Rain OS có mưa rơi (plugin org.rainos.rain)
+// Ảnh nền mặc định của Rain OS: ảnh tĩnh Rain OS (plugin org.rainos.rain)
 desktops().forEach(function (d) {
     d.wallpaperPlugin = "org.rainos.rain";
     d.currentConfigGroup = ["Wallpaper", "org.rainos.rain", "General"];

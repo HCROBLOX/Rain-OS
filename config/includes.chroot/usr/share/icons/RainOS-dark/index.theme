@@ -1,0 +1,11 @@
+[Icon Theme]
+Name=RainOS dark
+Inherits=Fluent-dark,breeze-dark,hicolor
+Directories=places
+
+[places]
+Size=48
+MinSize=16
+MaxSize=512
+Type=Scalable
+Context=Places

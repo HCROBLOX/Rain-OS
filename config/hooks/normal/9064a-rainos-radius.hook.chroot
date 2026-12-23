@@ -1,0 +1,103 @@
+#!/usr/bin/python3
+# Ứng dụng KDE (Kvantum): nút và ô nhập bo 8px. Bảng nổi Plasma: bo 16px.
+import configparser, glob, os, shutil
+
+
+def backup(path):
+    """Giữ bản gốc cạnh file bị sửa để khôi phục được."""
+    if os.path.exists(path) and not os.path.exists(path + ".rainos-orig"):
+        shutil.copy2(path, path + ".rainos-orig")
+
+ROOT = os.environ.get("ROOT", "")
+
+
+def slices(prefix, x, y, r, fill, stroke, opacity=1):
+    """9 mảnh của một khung bo góc, id theo kiểu <prefix>-<phần>; mảnh giữa là <prefix>."""
+    m = 16
+    a = 'fill="%s" fill-opacity="%s"' % (fill, opacity)
+    s = 'fill="none" stroke="%s" stroke-width="1"' % stroke
+    out = []
+
+    def g(part, body):
+        out.append('<g id="%s">%s</g>' % (prefix + ("-" + part if part else ""), body))
+
+    def rect(px, py, w, h):
+        return '<rect x="%s" y="%s" width="%s" height="%s" %s/>' % (px, py, w, h, a)
+
+    def line(x1, y1, x2, y2):
+        return '<path d="M%s %sL%s %s" %s/>' % (x1, y1, x2, y2, s)
+
+    def corner(px, py, cx, cy, ex, ey):
+        arc = "M%s %sQ%s %s %s %s" % (px, py, cx, cy, ex, ey)
+        ix, iy = px + ex - cx, py + ey - cy  # góc trong
+        return '<path d="%sL%s %sZ" %s/><path d="%s" %s/>' % (arc, ix, iy, a, arc, s)
+
+    R, B = x + r + m, y + r + m  # mép trái của cột phải, mép trên của hàng dưới
+    g("topleft", corner(x, y + r, x, y, x + r, y))
+    g("top", rect(x + r, y, m, r) + line(x + r, y + .5, R, y + .5))
+    g("topright", corner(R, y, R + r, y, R + r, y + r))
+    g("left", rect(x, y + r, r, m) + line(x + .5, y + r, x + .5, B))
+    g("", rect(x + r, y + r, m, m))
+    g("right", rect(R, y + r, r, m) + line(R + r - .5, y + r, R + r - .5, B))
+    g("bottomleft", corner(x + r, B + r, x, B + r, x, B))
+    g("bottom", rect(x + r, B, m, r) + line(x + r, B + r - .5, R, B + r - .5))
+    g("bottomright", corner(R + r, B, R + r, B + r, R, B + r))
+    return "".join(out)
+
+
+COL = {True: {"bg": "#0b1426", "card": "#13264a", "edge": "#2b4a7d", "hi": "#4db8ff", "down": "#1e6fd9"},
+       False: {"bg": "#f3f7fd", "card": "#ffffff", "edge": "#c5d5ec", "hi": "#1e90ff", "down": "#e3eefc"}}
+
+
+def plasma(theme):
+    c = COL["dark" in theme.lower()]
+    body = slices("x", 0, 0, 16, c["bg"], c["edge"], .86).replace('id="x-', 'id="').replace('id="x"', 'id="center"')
+    mask = slices("mask", 0, 80, 16, "#050a14", "none").replace('id="mask"', 'id="mask-center"')
+    svg = '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="140">%s%s</svg>' % (body, mask)
+    for rel in ("dialogs/background", "widgets/tooltip"):
+        path = os.path.join(theme, rel)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        backup(path + ".svg")
+        backup(path + ".svgz")
+        if os.path.exists(path + ".svgz"):
+            os.remove(path + ".svgz")
+        with open(path + ".svg", "w") as f:
+            f.write(svg)
+
+
+def kvantum(conf):
+    svg = conf[:-len(".kvconfig")] + ".svg"
+    if not os.path.exists(svg):
+        return
+    c = COL["dark" in os.path.basename(conf).lower()]
+    ini = configparser.ConfigParser(interpolation=None, strict=False)
+    ini.optionxform = str
+    ini.read(conf, encoding="utf-8")
+    add, y = [], 2000
+    for section, name in (("PanelButtonCommand", "rainbtn"), ("LineEdit", "rainedit")):
+        if not ini.has_section(section):
+            ini.add_section(section)
+        ini[section].update({"frame": "true", "frame.element": name, "interior": "true",
+                             "interior.element": name, "frame.top": "8", "frame.bottom": "8",
+                             "frame.left": "8", "frame.right": "8"})
+        for state, fill, edge in (("normal", "card", "edge"), ("focused", "card", "hi"),
+                                  ("pressed", "down", "hi"), ("toggled", "down", "hi")):
+            add.append(slices("%s-%s" % (name, state), 0, y, 8, c[fill], c[edge]))
+            y += 40
+    with open(svg, encoding="utf-8") as f:
+        text = f.read()
+    if 'id="rainbtn-normal"' in text:
+        return
+    i = text.rindex("</svg>")
+    backup(svg)
+    backup(conf)
+    with open(svg, "w", encoding="utf-8") as f:
+        f.write(text[:i] + "".join(add) + text[i:])
+    with open(conf, "w", encoding="utf-8") as f:
+        ini.write(f, space_around_delimiters=False)
+
+
+for t in glob.glob(ROOT + "/usr/share/plasma/desktoptheme/Fluent*"):
+    plasma(t)
+for k in glob.glob(ROOT + "/usr/share/Kvantum/Fluent*/*.kvconfig"):
+    kvantum(k)

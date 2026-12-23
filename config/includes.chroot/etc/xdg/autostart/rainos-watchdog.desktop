@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Rain OS watchdog
+Exec=/usr/local/bin/rainos-watchdog
+NoDisplay=true

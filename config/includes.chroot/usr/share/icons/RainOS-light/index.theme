@@ -1,0 +1,11 @@
+[Icon Theme]
+Name=RainOS light
+Inherits=Fluent-light,Fluent,breeze,hicolor
+Directories=places
+
+[places]
+Size=48
+MinSize=16
+MaxSize=512
+Type=Scalable
+Context=Places

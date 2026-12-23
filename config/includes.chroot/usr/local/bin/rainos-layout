@@ -22,7 +22,4 @@ if ! gdbus call --session --dest org.kde.plasmashell --object-path /PlasmaShell 
   exit 1
 fi
 
-# Dựng lại panel thì nút Start trở về menu KDE: đặt lại menu Windows 11 nếu người dùng đã chọn
-if [ "$PICK" = win11 ] && [ "$(cat "$HOME/.config/rainos-startmenu" 2>/dev/null)" = win11 ]; then
-  /usr/local/bin/rainos-startmenu win11
-fi
+exit 0

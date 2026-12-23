@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Rain OS: Kiểm tra lỗi
+Exec=konsole --hold -e rainos-doctor
+Icon=rainos-usage
+Categories=System;

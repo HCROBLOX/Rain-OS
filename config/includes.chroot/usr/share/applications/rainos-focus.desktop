@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Phiên tập trung
+Exec=/usr/local/bin/rainos-hub focus
+Icon=appointment-soon
+Terminal=false
+Categories=Utility;

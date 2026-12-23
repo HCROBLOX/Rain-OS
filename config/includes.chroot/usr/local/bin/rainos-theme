@@ -47,6 +47,8 @@ if AU=$(first $S/aurorae/themes "$N$SUF" "$N"); then LIB=org.kde.kwin.aurorae; D
 else LIB=org.kde.breeze; DECO=Breeze; fi
 WS=Breeze
 if [ -d "$S/Kvantum/$N" ] && ls /usr/lib/*/qt6/plugins/styles/libkvantum.so >/dev/null 2>&1; then WS=kvantum; fi
+# Thư mục và thùng rác kiểu Rain, phần còn lại thừa kế bộ Fluent
+[ "$STYLE" = win11 ] && [ -d "$S/icons/RainOS$SUF" ] && IC="RainOS$SUF"
 # Con trỏ cá Rain Fish cho cả hai kiểu; thiếu thì dùng bộ con trỏ cũ của từng kiểu
 CUR=$(first $S/icons RainFish) || {
   if [ "$STYLE" = macos ]; then CUR=$(first $S/icons WhiteSur-cursors) || CUR=breeze_cursors
@@ -96,7 +98,7 @@ fi
 
 WALLDIR=/usr/share/backgrounds/rainos
 if [ -f "$WALLDIR/rain-os.png" ]; then
-  # Ảnh nền Rain OS có mưa rơi (plugin org.rainos.rain), dùng cho cả hai kiểu và cả sáng lẫn tối
+  # Ảnh nền Rain OS (plugin org.rainos.rain), dùng cho cả hai kiểu và cả sáng lẫn tối
   /usr/local/bin/rainos-wallpaper rain "$WALLDIR/rain-os.png"
 else
   WALL="$WALLDIR/rain-ripple-$MODE.png"
@@ -109,4 +111,6 @@ plasma-apply-desktoptheme "$PT" >/dev/null 2>&1
 plasma-apply-cursortheme "$CUR" >/dev/null 2>&1
 gdbus emit --session --object-path /KGlobalSettings --signal org.kde.KGlobalSettings.notifyChange 4 0 >/dev/null 2>&1
 gdbus call --session --dest org.kde.KWin --object-path /KWin --method org.kde.KWin.reconfigure >/dev/null 2>&1
+# Giữ mức Nhẹ/Vừa hoặc chế độ Chơi game mà người dùng đang chọn
+${RAINOS_BIN:-/usr/local/bin}/rainos-perf reapply
 exit 0

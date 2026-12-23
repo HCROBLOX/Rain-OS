@@ -1,5 +1,5 @@
 #!/bin/sh
-# Menu Start kiểu Windows 11 (Menu 11 Next, GPL-2.0+) và bộ âm thanh Modern Minimal UI (CC BY-SA 4.0).
+# Bộ âm thanh Modern Minimal UI (CC BY-SA 4.0).
 # Tải lúc build, ghim theo commit. Lỗi mạng thì bỏ qua: giữ menu KDE và âm thanh mặc định.
 T="$(mktemp -d)"
 get() { # get <repo> <commit> <thư mục tạm>
@@ -7,20 +7,13 @@ get() { # get <repo> <commit> <thư mục tạm>
     git -C "$T/$3" fetch -q --depth 1 "https://github.com/$1.git" "$2" &&
     git -C "$T/$3" checkout -q FETCH_HEAD
 }
-if get tobioffice/menu-11-next-win11 ac4ac46d33fcba6077b9c0b5aa333f92e2dc67ca menu; then
-  D=/usr/share/plasma/plasmoids/menu.11.next
-  mkdir -p "$D"
-  cp -r "$T/menu/metadata.json" "$T/menu/contents" "$D/"
-else
-  echo "Rain OS: khong tai duoc menu Start kieu Windows 11"
-fi
 if get cadecomposer/modern-minimal-ui-sounds 2a391669f0d79cd0e2de502c0963b446c3728708 snd; then
   S=/usr/share/sounds/modern-minimal-ui
   mkdir -p "$S"
   cp -r "$T/snd/index.theme" "$T/snd/stereo" "$T/snd/LICENSE" "$T/snd/README.md" "$S/"
   mkdir -p /etc/xdg
   if command -v kwriteconfig6 >/dev/null 2>&1; then
-    kwriteconfig6 --file /etc/xdg/kdeglobals --group Sounds --key Theme modern-minimal-ui
+    kwriteconfig6 --file /etc/xdg/kdeglobals --group Sounds --key Theme rainos
   fi
 else
   echo "Rain OS: khong tai duoc bo am thanh"

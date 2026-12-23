@@ -6,7 +6,16 @@ while true; do
     if [ "$h" -ge 6 ] && [ "$h" -lt 18 ]; then want=light; else want=dark; fi
     style=win11; mode=""
     [ -f "$HOME/.config/rainos-style" ] && read -r style mode < "$HOME/.config/rainos-style"
-    [ "$mode" = "$want" ] || /usr/local/bin/rainos-theme "$style" "$want"
+    changed=0
+    [ "$mode" = "$want" ] || { /usr/local/bin/rainos-theme "$style" "$want"; changed=1; }
+    # Ảnh nền theo buổi: sáng 6-11h, chiều tối 16-20h, còn lại ảnh gốc
+    if [ "$h" -ge 6 ] && [ "$h" -lt 11 ]; then wall=rain-time-morning
+    elif [ "$h" -ge 16 ] && [ "$h" -lt 20 ]; then wall=rain-time-evening
+    else wall=rain-os; fi
+    last="$HOME/.config/rainos-daywall"
+    if [ "$changed" = 1 ] || [ "$1" = "--once" ] || [ "$(cat "$last" 2>/dev/null)" != "$wall" ]; then
+      /usr/local/bin/rainos-wallpaper rain "/usr/share/backgrounds/rainos/$wall.png" && echo "$wall" > "$last"
+    fi
   fi
   [ "$1" = "--once" ] && exit 0
   sleep 600

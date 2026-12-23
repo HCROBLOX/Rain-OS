@@ -4,10 +4,10 @@
   "KPlugin": {
     "Id": "org.rainos.rain",
     "Name": "Rain OS - Giọt mưa",
-    "Description": "Ảnh nền có mưa rơi, gợn nước và giọt nước trượt trên kính",
+    "Description": "Ảnh nền tĩnh của Rain OS",
     "Icon": "preferences-desktop-wallpaper",
     "License": "GPL-3.0",
-    "Version": "6.9.2",
+    "Version": "8.0.0",
     "Authors": [{"Name": "Rain OS"}]
   }
 }

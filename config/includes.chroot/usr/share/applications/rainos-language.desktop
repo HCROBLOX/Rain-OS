@@ -5,6 +5,6 @@ Name[vi]=Ngôn ngữ và bàn phím
 Comment=Choose system language and keyboard
 Comment[vi]=Chọn ngôn ngữ và bàn phím cho hệ thống
 Exec=/usr/local/bin/rainos-language
-Icon=preferences-desktop-locale
+Icon=rainos-language
 Terminal=false
 Categories=System;Settings;

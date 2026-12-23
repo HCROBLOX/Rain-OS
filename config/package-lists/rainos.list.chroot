@@ -18,6 +18,7 @@ console-setup
 keyboard-configuration
 fastfetch
 fonts-noto
+fonts-inter
 fonts-noto-color-emoji
 plymouth
 rsync
@@ -32,3 +33,4 @@ gir1.2-gtk-3.0
 python3-gi-cairo
 fonts-font-awesome
 gnupg
+kdeconnect

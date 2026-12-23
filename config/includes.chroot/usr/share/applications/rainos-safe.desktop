@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Rain OS: Giao diện an toàn
+Comment=Dùng khi menu Start hoặc thanh tác vụ bị lỗi
+Exec=rainos-safe on
+Icon=rainos-settings
+Categories=System;

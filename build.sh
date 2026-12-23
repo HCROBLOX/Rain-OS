@@ -3,7 +3,7 @@
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 
-VER="6.9.2"
+VER="8.0.0"
 # EDITION=full (mac dinh) hoac lite (bo Wine, LibreOffice, Thunderbird, VLC, game)
 EDITION="${EDITION:-full}"
 case "$EDITION" in full|lite) ;; *) echo "EDITION phai la full hoac lite"; exit 1 ;; esac
@@ -155,15 +155,28 @@ check() {
   if [ -e "chroot/$1" ]; then echo "OK   $1" >> "$REPORT"; else echo "THIEU $1" >> "$REPORT"; fi
 }
 for f in usr/bin/firefox-esr usr/bin/calamares usr/bin/startplasma-x11 usr/bin/sddm \
-         usr/local/bin/rainos-center usr/local/bin/rainos-settings usr/local/bin/rainos-thispc usr/local/bin/rainos-setup usr/local/bin/rainos-startmenu usr/local/bin/rainos-quick usr/local/bin/rainos-weather usr/local/bin/rainos-raincatch usr/local/bin/rainos-mirror \
+         usr/local/bin/rainos-center usr/local/bin/rainos-settings usr/local/bin/rainos-thispc usr/local/bin/rainos-setup usr/local/bin/rainos-quick usr/local/bin/rainos-weather usr/local/bin/rainos-raincatch usr/local/bin/rainos-mirror \
          usr/share/plasma/look-and-feel/org.rainos.desktop/metadata.json usr/share/sounds/rainos/login.wav \
          usr/share/grub/themes/rainos/theme.txt usr/share/doc/rainos/windows-apps.txt \
-         usr/share/backgrounds/rainos/rain-os.png usr/share/icons/RainFish/cursors/left_ptr usr/share/plasma/wallpapers/org.rainos.rain/metadata.json usr/local/bin/rainos-wallpaper usr/local/bin/rainos-search usr/local/bin/rainos-taskview usr/local/bin/rainos-winx usr/local/bin/rainos-widgets usr/local/bin/rainos-snap \
+         usr/share/backgrounds/rainos/rain-os.png usr/share/icons/RainFish/cursors/left_ptr usr/share/plasma/wallpapers/org.rainos.rain/metadata.json usr/local/bin/rainos-wallpaper usr/local/bin/rainos-search usr/local/bin/rainos-taskview usr/local/bin/rainos-winx usr/local/bin/rainos-perf usr/local/bin/rainos-usage usr/local/bin/rainos-hub usr/share/plasma/plasmoids/org.rainos.notify/metadata.json usr/local/bin/rainos-widgets usr/local/bin/rainos-snap usr/local/bin/rainos-apps usr/local/bin/rainos-safe usr/local/bin/rainos-doctor usr/local/bin/rainos-watchdog usr/share/plasma/plasmoids/org.rainos.start/metadata.json usr/share/plasma/plasmoids/org.rainos.control/metadata.json \
          usr/share/fonts/truetype/noto/NotoColorEmoji.ttf; do
   check "$f"
 done
 if [ "$EDITION" = "full" ]; then check usr/bin/wine; fi
 echo "So goi da cai: $(chroot chroot dpkg -l 2>/dev/null | grep -c '^ii')" >> "$REPORT"
+# Danh sách gói kèm phiên bản, để so hai bản build khi có lỗi mới
+chroot chroot dpkg-query -W -f='${Package} ${Version}\n' > build-packages.txt 2>/dev/null || true
+# Bo góc cửa sổ phải biên dịch được; chấp nhận thiếu thì chạy: ALLOW_NO_CORNERS=1 bash build.sh
+if [ -z "$(find chroot/usr/lib -name '*shapecorners*.so' 2>/dev/null)" ]; then
+  echo "THIEU hieu ung bo goc cua so" >> "$REPORT"
+  if [ "${ALLOW_NO_CORNERS:-0}" != 1 ]; then
+    cat "$REPORT"
+    echo "LOI: khong bien dich duoc hieu ung bo goc (xem nhat ky hook 9063)." >&2
+    exit 1
+  fi
+else
+  echo "OK   hieu ung bo goc cua so" >> "$REPORT"
+fi
 cat "$REPORT"
 
 mv live-image-*.iso "RainOS-${VER}${SUFFIX}-amd64.iso"

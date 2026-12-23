@@ -1,15 +1,125 @@
-#!/bin/bash
-# Thiết lập lần đầu trên máy đã cài: sáng hay tối, kiểu gõ, ứng dụng muốn cài
-MODE=$(zenity --list --title="Rain OS - Thiết lập (1/3)" --text="Chọn màu giao diện" --column=ID --column="Màu" \
-  --hide-column=1 --print-column=1 --width=380 --height=240 dark "Tối" light "Sáng") &&
-  [ -n "$MODE" ] && /usr/local/bin/rainos-theme win11 "$MODE"
-zenity --question --title="Rain OS - Thiết lập (2/3)" --width=380 \
-  --text="Gõ tiếng Việt đang dùng Unikey. Muốn đổi kiểu gõ (Telex, VNI) không?" \
-  --ok-label="Đổi" --cancel-label="Giữ nguyên" && fcitx5-configtool &
-wait
-APPS=$(zenity --list --checklist --title="Rain OS - Thiết lập (3/3)" --text="Chọn ứng dụng muốn cài" \
-  --column="Cài" --column=ID --column="Ứng dụng" --hide-column=2 --print-column=2 --separator=' ' --width=420 --height=340 \
-  FALSE com.valvesoftware.Steam "Steam" FALSE com.discordapp.Discord "Discord" FALSE com.obsproject.Studio "OBS Studio") || exit 0
-for id in $APPS; do
-  /usr/local/bin/rainos-flatpak "$id" "${id##*.}"
-done
+#!/usr/bin/python3
+"""Thiết lập lần đầu trong một cửa sổ: màu, hiệu năng, bộ gõ, ứng dụng. Bước nào cũng bỏ qua được."""
+import os
+import subprocess
+import sys
+
+sys.path.insert(0, os.environ.get("RAINOS_SHARE", "/usr/share/rainos"))
+import rainos_ui  # noqa: E402
+
+BIN = "/usr/local/bin/"
+APPS = [("com.valvesoftware.Steam", "Steam"), ("com.discordapp.Discord", "Discord"),
+        ("com.obsproject.Studio", "OBS Studio")]
+
+
+def start(*cmd):
+    try:
+        subprocess.Popen(cmd, start_new_session=True)
+    except OSError as exc:
+        print(exc, file=sys.stderr)
+
+
+def main():
+    import gi
+    gi.require_version("Gtk", "3.0")
+    from gi.repository import Gtk
+
+    rainos_ui.load()
+    win = Gtk.Window(title="Rain OS - Thiết lập")
+    rainos_ui.fit(win, 520, 400)
+    win.set_position(Gtk.WindowPosition.CENTER)
+    win.connect("destroy", Gtk.main_quit)
+    root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, border_width=24)
+    win.add(root)
+    stack = Gtk.Stack()
+    stack.set_transition_type(Gtk.StackTransitionType.SLIDE_LEFT_RIGHT)
+    root.pack_start(stack, True, True, 0)
+
+    def text(value, cls=None):
+        lab = Gtk.Label(label=value, xalign=0)
+        lab.set_line_wrap(True)
+        if cls:
+            lab.get_style_context().add_class(cls)
+        return lab
+
+    def page(title, desc):
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        box.pack_start(text(title, "title"), False, False, 0)
+        box.pack_start(text(desc, "desc"), False, False, 0)
+        scroll = Gtk.ScrolledWindow()
+        scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        scroll.add(box)
+        stack.add_named(scroll, str(len(stack.get_children())))
+        return box
+
+    def choices(box, options, current, on_pick):
+        first = None
+        for key, label in options:
+            radio = Gtk.RadioButton.new_with_label_from_widget(first, label)
+            first = first or radio
+            radio.set_active(key == current)
+            box.pack_start(radio, False, False, 0)
+            radio.connect("toggled", lambda w, k=key: w.get_active() and on_pick(k))
+
+    box = page("Sáng hay tối?", "Đổi ngay khi bạn chọn.")
+    choices(box, [("dark", "Tối"), ("light", "Sáng")], rainos_ui.mode(),
+            lambda m: start(BIN + "rainos-theme", "win11", m))
+
+    try:
+        with open(os.path.expanduser("~/.config/rainos-perf")) as f:
+            level = f.read().strip()
+    except OSError:
+        level = "dep"
+    box = page("Mức hiệu năng", "Máy yếu nên chọn Nhẹ. Đổi lại sau trong Trung tâm Rain.")
+    choices(box, [("nhe", "Nhẹ"), ("vua", "Vừa"), ("dep", "Đẹp")], level,
+            lambda v: start(BIN + "rainos-perf", v))
+
+    box = page("Bộ gõ tiếng Việt", "Unikey đã bật sẵn, bấm Ctrl + Space để chuyển. Muốn dùng VNI thì mở phần chỉnh.")
+    edit = Gtk.Button(label="Chỉnh kiểu gõ (Telex, VNI)")
+    edit.connect("clicked", lambda _w: start("fcitx5-configtool"))
+    box.pack_start(edit, False, False, 0)
+
+    box = page("Ứng dụng thêm", "Không bắt buộc. Cần có mạng.")
+    checks = []
+    for app_id, name in APPS:
+        check = Gtk.CheckButton(label=name)
+        box.pack_start(check, False, False, 0)
+        checks.append((check, app_id, name))
+
+    nav = Gtk.Box(spacing=8)
+    root.pack_end(nav, False, False, 0)
+    step = text("", "desc")
+    back = Gtk.Button(label="Quay lại")
+    forward = Gtk.Button()
+    forward.get_style_context().add_class("hero")
+    nav.pack_start(step, True, True, 0)
+    nav.pack_start(back, False, False, 0)
+    nav.pack_start(forward, False, False, 0)
+    pages = stack.get_children()
+    index = [0]
+
+    def show(i):
+        index[0] = i
+        stack.set_visible_child(pages[i])
+        step.set_text("Bước %d/%d" % (i + 1, len(pages)))
+        back.set_sensitive(i > 0)
+        forward.set_label("Xong" if i == len(pages) - 1 else "Tiếp theo")
+
+    def on_forward(_w):
+        if index[0] < len(pages) - 1:
+            show(index[0] + 1)
+            return
+        for check, app_id, name in checks:
+            if check.get_active():
+                start(BIN + "rainos-flatpak", app_id, name)
+        win.destroy()
+
+    back.connect("clicked", lambda _w: show(index[0] - 1))
+    forward.connect("clicked", on_forward)
+    win.show_all()
+    show(0)
+    Gtk.main()
+
+
+if __name__ == "__main__":
+    main()

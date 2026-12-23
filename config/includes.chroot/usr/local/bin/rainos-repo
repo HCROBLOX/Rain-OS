@@ -1,8 +1,14 @@
 #!/bin/bash
 # Bật hoặc tắt kho cập nhật riêng của Rain OS.
 # Kho phải được ký GPG: không có khóa ký thì không bật (apt sẽ không tin kho không ký).
-F=/etc/apt/sources.list.d/rainos.sources
+F="${RAINOS_SOURCES:-/etc/apt/sources.list.d/rainos.sources}"
 KEY=/usr/share/keyrings/rainos.gpg
+# Chọn kênh: rainos-repo kenh on-dinh|thu
+if [ "$1" = kenh ]; then
+  case "$2" in on-dinh) P=apt ;; thu) P=apt-testing ;; *) echo "Dung: rainos-repo kenh on-dinh|thu" >&2; exit 2 ;; esac
+  sudo sed -i -E 's#^(URIs: .*/)apt(-testing)?/?$#\1'"$P"'/#' "$F" && sudo apt update
+  exit
+fi
 if [ ! -f "$F" ]; then
   zenity --error --title="Rain OS" --text="Không tìm thấy $F"
   exit 1

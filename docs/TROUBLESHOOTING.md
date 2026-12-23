@@ -1,4 +1,14 @@
 # Khắc phục sự cố
+## Menu Start, thanh tác vụ hoặc cửa sổ bị lỗi (8.0)
+
+Mở Terminal (Ctrl+Alt+T) hoặc KRunner (Alt+Space):
+
+- `rainos-safe on`: dùng thanh tác vụ gốc của KDE và tắt bo góc cửa sổ.
+- `rainos-safe off`: trở lại giao diện Rain.
+- `rainos-safe goc off`: chỉ tắt bo góc cửa sổ.
+
+Theme Fluent gốc được lưu cạnh file đã sửa, đuôi `.rainos-orig`.
+
 
 ## Không vào được desktop hoặc màn hình đen
 

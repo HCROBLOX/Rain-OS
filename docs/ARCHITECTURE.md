@@ -36,7 +36,7 @@ Hook 9060 và 9090 cùng đụng `kdeglobals`: hook sau phải gộp, không ghi
 | Thư mục | Nội dung |
 | --- | --- |
 | `usr/local/bin/rainos-*` | Công cụ của Rain OS (xem bảng dưới) |
-| `usr/share/plasma/` | Bố cục Plasma (look-and-feel), widget lịch âm và thời tiết |
+| `usr/share/plasma/` | Bố cục Plasma (look-and-feel), widget (menu Start, trung tâm điều khiển, lịch âm, thời tiết) |
 | `usr/share/sddm/themes/rainos` | Màn hình đăng nhập |
 | `usr/share/grub/themes/rainos`, `usr/share/plymouth/themes/rainos` | Menu boot, màn hình khởi động |
 | `usr/share/backgrounds/` | Ảnh nền |

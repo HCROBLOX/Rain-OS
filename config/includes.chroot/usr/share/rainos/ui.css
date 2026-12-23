@@ -1,0 +1,86 @@
+/* Giao diện chung cho mọi cửa sổ Rain OS. Màu nằm ở ui-dark.css và ui-light.css. */
+window, dialog, scrolledwindow, viewport, notebook, notebook stack, notebook header, flowbox, list { background-color: @bg; color: @soft; }
+scrolledwindow, viewport, flowbox { background-color: transparent; }
+label, checkbutton, radiobutton { color: @soft; }
+button { background-image: none; background-color: @card; color: @fg; border: 1px solid @edge; border-radius: 8px; box-shadow: none; text-shadow: none; padding: 8px 12px; }
+button:hover { background-color: @hover; }
+button:focus, entry:focus { border-color: @accent_hi; }
+button label { color: @fg; }
+button:disabled label { color: @muted; }
+entry, spinbutton, textview, textview text, treeview.view { background-image: none; background-color: @card; color: @fg; caret-color: @accent_hi; }
+entry, spinbutton { border: 1px solid @edge; border-radius: 8px; box-shadow: none; padding: 6px 12px; }
+treeview.view:selected { background-color: @hover; }
+treeview header button { border-radius: 0; }
+notebook tab { padding: 6px 14px; }
+notebook tab:checked { box-shadow: inset 0 -2px @accent_hi; }
+separator { background-color: @edge; min-height: 1px; }
+image { color: @accent_hi; }
+progressbar trough, scale trough { background-color: @edge; border-radius: 999px; min-height: 6px; }
+progressbar progress, scale highlight { background-color: @accent_hi; border-radius: 999px; min-height: 6px; }
+scale slider { background-image: none; background-color: @card; border: 1px solid @accent; border-radius: 999px; min-width: 16px; min-height: 16px; }
+
+/* nút chính */
+button.hero { background-color: @accent; border-color: @accent; border-radius: 999px; padding: 10px 24px; font-weight: bold; }
+button.hero label { color: @on_accent; }
+
+/* bảng nổi: Cài đặt nhanh, Widgets, Bố cục cửa sổ */
+window.popup { background-color: @card; border: 1px solid @edge; border-radius: 16px; }
+.popup textview, .popup textview text { background-color: transparent; font-size: 12px; }
+
+/* Trung tâm Rain */
+.rain-greet { color: @fg; font-size: 24px; font-weight: 700; }
+.rain-sub { color: @muted; font-size: 13px; }
+.rain-ver { color: @muted; font-size: 12px; }
+.rain-empty { color: @muted; font-size: 14px; }
+.seg { background-color: @card; border: 1px solid @edge; border-radius: 999px; padding: 3px; }
+button.segbtn { background-color: transparent; border-color: transparent; border-radius: 999px; padding: 5px 14px; font-size: 12px; }
+button.segbtn label { color: @muted; }
+button.segbtn.on { background-color: @accent; }
+button.segbtn.on label { color: @on_accent; }
+.seg-caption { color: @muted; font-size: 11px; font-weight: bold; }
+list.side row { padding: 10px 12px; margin: 2px 12px; border-radius: 8px; }
+list.side row:hover { background-color: @hover; }
+list.side row:selected { background-color: @hover; box-shadow: inset 3px 0 @accent_hi; }
+label.side-label { color: @soft; font-weight: 600; font-size: 13px; }
+button.tile { border-radius: 8px; padding: 12px 14px; }
+button.tile:hover { border-color: @accent_hi; }
+.icon-bubble { background-color: @hover; border-radius: 8px; min-width: 46px; min-height: 46px; }
+label.glyph, label.bubble-letter { color: @accent_hi; }
+label.bubble-letter { font-size: 20px; font-weight: bold; }
+label.tile-title { color: @fg; font-size: 14px; font-weight: 600; }
+label.tile-desc { color: @muted; font-size: 11px; }
+button.closebtn { border-radius: 999px; padding: 8px 28px; font-weight: bold; }
+
+/* Cài đặt */
+label.desc { color: @muted; font-size: 12px; }
+label.title { color: @fg; font-size: 26px; font-weight: bold; }
+list.nav row { border-radius: 8px; padding: 8px 10px; margin: 1px 8px; border-left: 3px solid transparent; }
+list.nav row:hover { background-color: @card; }
+list.nav row:selected { background-color: @hover; border-left-color: @accent_hi; }
+button.card { border-radius: 8px; padding: 14px 16px; }
+
+/* Cài đặt nhanh */
+.q-title, .s-title { color: @fg; font-size: 13px; font-weight: bold; }
+.s-sub, .w-sub { color: @muted; font-size: 11px; }
+button.qtile { border-radius: 8px; padding: 10px 8px; }
+button.qtile label { font-size: 12px; font-weight: 600; }
+button.qtile.on { background-color: @accent; border-color: @accent; }
+button.qtile.on label { color: @on_accent; }
+
+/* Widgets */
+.w-time { color: @fg; font-size: 34px; font-weight: bold; }
+.w-date { color: @muted; font-size: 13px; }
+.w-card { background-color: @bg; border: 1px solid @edge; border-radius: 8px; padding: 14px; }
+.w-title { color: @accent_hi; font-size: 11px; font-weight: bold; }
+.w-big { color: @fg; font-size: 30px; font-weight: bold; }
+.w-text { color: @soft; font-size: 12px; }
+
+/* kiểu kính mưa: viền sáng mảnh, ánh sáng từ trên xuống, bo góc 12px */
+button.tile, button.card, button.qtile, .w-card, .seg { border-color: alpha(@accent_hi, 0.28); background-image: linear-gradient(180deg, alpha(@accent_hi, 0.10), alpha(@accent_hi, 0.0)); }
+button.tile, button.card, button.qtile, .w-card { border-radius: 8px; }
+button.tile:hover, button.card:hover { border-color: @accent_hi; }
+button.qtile.on { background-image: none; }
+window.popup { border-color: alpha(@accent_hi, 0.45); }
+/* ô biểu tượng cùng kiểu với bộ biểu tượng Rain: nền xanh, hình trắng */
+.icon-bubble { background-color: @accent; border-radius: 8px; min-width: 42px; min-height: 42px; }
+.icon-bubble label.glyph, .icon-bubble label.bubble-letter, .icon-bubble image { color: @on_accent; }

@@ -1,4 +1,4 @@
-[services][org.kde.dolphin.desktop]
+[services][rainos-thispc.desktop]
 _launch=Meta+E
 
 [services][org.kde.plasma-systemmonitor.desktop]

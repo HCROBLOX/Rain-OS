@@ -5,6 +5,6 @@ Name[vi]=Kho cập nhật Rain OS
 Comment=Turn the Rain OS update repository on or off
 Comment[vi]=Bật hoặc tắt kho cập nhật riêng của Rain OS
 Exec=/usr/local/bin/rainos-repo
-Icon=system-software-update
+Icon=rainos-update
 Terminal=false
 Categories=System;Settings;

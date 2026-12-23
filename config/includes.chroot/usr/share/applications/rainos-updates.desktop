@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Cập nhật Rain OS
+Exec=/usr/local/bin/rainos-hub updates
+Icon=rainos-update
+Terminal=false
+Categories=Utility;

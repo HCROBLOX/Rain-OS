@@ -1,0 +1,11 @@
+{
+  "KPackageStructure": "Plasma/Applet",
+  "X-Plasma-API-Minimum-Version": "6.0",
+  "X-Plasma-Provides": ["org.kde.plasma.launchermenu"],
+  "KPlugin": {
+    "Id": "org.rainos.start",
+    "Name": "Menu Start Rain",
+    "Icon": "rainos-start",
+    "Version": "8.0.0"
+  }
+}

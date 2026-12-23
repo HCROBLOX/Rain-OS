@@ -6,7 +6,12 @@ import os
 import re
 import signal
 import subprocess
+import shutil
+import threading
 import sys
+
+sys.path.insert(0, os.environ.get("RAINOS_SHARE", "/usr/share/rainos"))
+import rainos_ui  # noqa: E402
 
 try:
     import gi
@@ -50,7 +55,7 @@ def fire(cmd):
 
 
 def have(cmd):
-    return sh("command -v %s" % cmd)[0] == 0
+    return shutil.which(cmd) is not None
 
 
 # ---- trạng thái và công tắc ----
@@ -79,10 +84,6 @@ def bt_on():
 
 def night_on():
     return sh("kreadconfig6 --file kwinrc --group NightColor --key Active")[1] == "true"
-
-
-def effects_on():
-    return sh("kreadconfig6 --file kdeglobals --group KDE --key AnimationDurationFactor")[1] != "0"
 
 
 def saver_on():
@@ -127,10 +128,6 @@ def toggle_night(on):
     kwin_reconfigure()
 
 
-def toggle_effects(_on):
-    fire(BIN + "rainos-effects")
-
-
 def toggle_saver(on):
     sh("powerprofilesctl set %s" % ("power-saver" if on else "balanced"))
 
@@ -152,38 +149,17 @@ TILES = [
     ("plane", "f072", "Chế độ máy bay", "Airplane mode", airplane_on, toggle_airplane, "nmcli"),
     ("night", "f186", "Ánh sáng đêm", "Night light", night_on, toggle_night, "kwriteconfig6"),
     ("dark", "f042", "Chế độ tối", "Dark mode", dark_on, toggle_dark, BIN + "rainos-theme"),
-    ("fx", "f0d0", "Hiệu ứng", "Effects", effects_on, toggle_effects, BIN + "rainos-effects"),
     ("saver", "f06c", "Tiết kiệm pin", "Battery saver", saver_on, toggle_saver, "powerprofilesctl"),
 ]
 
-CSS = b"""
-window { background-color: #0b1426; border: 1px solid rgba(120,160,230,0.28); border-radius: 16px; }
-.q-title { color: #ffffff; font-size: 13px; font-weight: bold; }
-.q-sub { color: #8aa3c8; font-size: 11px; }
-button.qtile {
-  background-image: none; background-color: rgba(255,255,255,0.06); box-shadow: none;
-  border: 1px solid rgba(120,160,230,0.16); border-radius: 12px; padding: 10px 8px;
-  color: #d6e6ff; transition: all 150ms ease-in-out;
-}
-button.qtile:hover { background-color: rgba(77,184,255,0.14); }
-button.qtile.on { background-color: #1e90ff; border-color: #4db8ff; color: #04121f; }
-button.qtile.on label { color: #04121f; }
-button.qtile label { color: #d6e6ff; font-size: 12px; font-weight: 600; }
-scale trough { background-color: rgba(255,255,255,0.14); border-radius: 999px; min-height: 6px; }
-scale highlight { background-color: #4db8ff; border-radius: 999px; }
-scale slider { background-color: #ffffff; border-radius: 999px; min-width: 16px; min-height: 16px; border: none; }
-label.q-icon { color: #4db8ff; }
-"""
-
-
-def glyph(code, color="#4db8ff", size=15000):
-    return '<span font_family="%s" size="%d" foreground="%s">%s</span>' % (
-        FA_FAMILY, size, color, chr(int(code, 16)))
+def glyph(code, size=15000):
+    return '<span font_family="%s" size="%d">%s</span>' % (FA_FAMILY, size, chr(int(code, 16)))
 
 
 class Quick(Gtk.Window):
     def __init__(self):
         super().__init__(title="Rain OS")
+        self.get_style_context().add_class("popup")
         self.set_decorated(False)
         self.set_resizable(False)
         self.set_skip_taskbar_hint(True)
@@ -193,10 +169,7 @@ class Quick(Gtk.Window):
         self.connect("key-press-event", self.on_key)
         self.connect("focus-out-event", lambda *_a: Gtk.main_quit())
 
-        provider = Gtk.CssProvider()
-        provider.load_from_data(CSS)
-        Gtk.StyleContext.add_provider_for_screen(
-            Gdk.Screen.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        rainos_ui.load()
 
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
         box.set_border_width(18)
@@ -218,7 +191,7 @@ class Quick(Gtk.Window):
             btn.get_style_context().add_class("qtile")
             inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
             icon = Gtk.Label()
-            icon.set_markup(glyph(code, "#d6e6ff", 17000))
+            icon.set_markup(glyph(code, 17000))
             name = Gtk.Label(label=t(vi, en))
             inner.pack_start(icon, False, False, 0)
             inner.pack_start(name, False, False, 0)
@@ -229,35 +202,30 @@ class Quick(Gtk.Window):
             col += 1
             if col == 3:
                 col, row = 0, row + 1
+        self.pending = {}
+        # Thanh trượt hiện ngay (đang khóa), giá trị đọc ở luồng nền rồi mới điền vào
+        self.volume = self.add_slider(box, "f028", t("Âm lượng", "Volume"), self.set_volume)
+        self.bright = self.add_slider(box, "f185", t("Độ sáng", "Brightness"), self.set_brightness)
+        self.background(self.get_volume, lambda v: self.fill(self.volume, self.set_volume, v))
+        self.background(self.get_brightness, lambda v: self.fill(self.bright, self.set_brightness, v))
         self.refresh()
-
-        self.volume = self.add_slider(box, "f028", t("Âm lượng", "Volume"),
-                                      self.get_volume(), self.set_volume)
-        self.bright = None
-        cur = self.get_brightness()
-        if cur is not None:
-            self.bright = self.add_slider(box, "f185", t("Độ sáng", "Brightness"),
-                                          cur, self.set_brightness)
 
         more = Gtk.Button(label=t("Mở Cài đặt hệ thống", "Open system settings"))
         more.get_style_context().add_class("qtile")
         more.connect("clicked", lambda _w: (fire("systemsettings"), Gtk.main_quit()))
         box.pack_start(more, False, False, 0)
-        self.pending = {}
 
-    def add_slider(self, box, code, label, value, setter):
-        if value is None:
-            return None
+    def add_slider(self, box, code, label, setter):
         row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
         icon = Gtk.Label()
         icon.set_markup(glyph(code))
+        icon.get_style_context().add_class("glyph")
         icon.set_size_request(22, -1)
         scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, 100, 1)
         scale.set_draw_value(False)
         scale.set_hexpand(True)
-        scale.set_value(value)
+        scale.set_sensitive(False)
         scale.set_tooltip_text(label)
-        scale.connect("value-changed", self.on_slide, setter)
         row.pack_start(icon, False, False, 0)
         row.pack_start(scale, True, True, 0)
         box.pack_start(row, False, False, 0)
@@ -302,23 +270,46 @@ class Quick(Gtk.Window):
 
     def apply_slide(self, key, scale, setter):
         self.pending.pop(key, None)
-        setter(scale.get_value())
+        self.background(lambda v=scale.get_value(): setter(v))
         return False
+
+    @staticmethod
+    def background(work, done=None):
+        """Chạy lệnh ở luồng riêng để giao diện không đứng. Không daemon: đóng bảng thì lệnh vẫn chạy xong."""
+        def job():
+            result = work()
+            if done:
+                GLib.idle_add(lambda: done(result) and False)
+        threading.Thread(target=job).start()
+
+    def fill(self, scale, setter, value):
+        if value is None:
+            scale.get_parent().hide()
+            return
+        scale.set_value(value)
+        scale.connect("value-changed", self.on_slide, setter)
+        scale.set_sensitive(True)
 
     # ---- ô công tắc ----
     def refresh(self):
-        for btn, state in self.buttons:
-            ctx = btn.get_style_context()
-            if state():
-                ctx.add_class("on")
-            else:
-                ctx.remove_class("on")
+        def show(values):
+            for (btn, _state), on in zip(self.buttons, values):
+                ctx = btn.get_style_context()
+                if on:
+                    ctx.add_class("on")
+                else:
+                    ctx.remove_class("on")
+        self.background(lambda: [state() for _btn, state in self.buttons], show)
 
-    def on_tile(self, _btn, state, action):
-        action(not state())
-        GLib.timeout_add(700, self.after_toggle)
+    def on_tile(self, btn, state, action):
+        btn.set_sensitive(False)  # tránh bấm đúp khi lệnh đang chạy
 
-    def after_toggle(self):
+        def done(_result):
+            GLib.timeout_add(700, self.after_toggle, btn)
+        self.background(lambda: action(not state()), done)
+
+    def after_toggle(self, btn):
+        btn.set_sensitive(True)
         self.refresh()
         return False
 

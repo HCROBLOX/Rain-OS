@@ -1,8 +1,12 @@
 #!/usr/bin/python3
 """Máy tính của tôi: các ổ đĩa kèm thanh dung lượng, bấm để mở trong Dolphin."""
 import os
+import sys
 import shutil
 import subprocess
+
+sys.path.insert(0, os.environ.get("RAINOS_SHARE", "/usr/share/rainos"))
+import rainos_ui  # noqa: E402
 
 SKIP = ("/boot", "/run/live", "/usr/lib/live")
 
@@ -27,7 +31,9 @@ def parse_mounts(text):
 def main():
     import gi
     gi.require_version("Gtk", "3.0")
-    from gi.repository import Gtk
+    from gi.repository import Gdk, Gtk
+
+    rainos_ui.load()
 
     with open("/proc/mounts") as f:
         mounts = parse_mounts(f.read())
@@ -35,7 +41,7 @@ def main():
         mounts.append(os.path.expanduser("~"))
 
     win = Gtk.Window(title="Máy tính")
-    win.set_default_size(560, 380)
+    rainos_ui.fit(win, 560, 380)
     win.connect("destroy", Gtk.main_quit)
     box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
     box.set_border_width(20)

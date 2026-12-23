@@ -1,38 +1,54 @@
-# Rain OS 6.9.2
+# Rain OS 8.0.0
 
 Bản Linux tùy biến dựa trên Debian 13 (trixie) + KDE Plasma 6, build bằng live-build trên GitHub Actions.
 
-## Mới trong 6.9.2
+## Mới trong 8.0.0
+
+- "Kính Mưa": menu Start riêng, trung tâm điều khiển, thanh đảo, chấm sáng, nền đăng nhập và khóa không logo, máy ảo tự chọn mức Nhẹ (chưa kiểm tra trên Plasma thật)
+
+## Có từ bản trước
+
+- Giao diện chung có chế độ sáng, biểu tượng mới, vừa màn hình nhỏ, gộp menu Start và mức hiệu năng, cửa sổ thiết lập từng bước
+
+## Có từ bản trước
+
+- Bảng thông báo và lịch, công cụ Dọn dẹp, Cập nhật, Phiên tập trung, menu Start (Rain)
+
+## Có từ bản trước
+
+- Bỏ mưa động, thêm mức hiệu năng, chế độ Chơi game, trang "Máy đang nặng vì đâu"
+
+## Có từ bản trước
 
 - Thêm sáu lối tắt ứng dụng trên màn hình nền
 
-## Có từ 6.9.2
+## Có từ bản trước
 
 - Biểu tượng màn hình nền xếp như Windows 11
 
-## Có từ 6.9.2
+## Có từ bản trước
 
 - Vá lỗi hook phông, kho cập nhật và lựa chọn menu Start
 
-## Có từ 6.9.2
+## Có từ bản trước
 
 - Menu Start kiểu Windows 11 (thử nghiệm), cửa sổ Máy tính, thiết lập lần đầu
 - Âm thanh Modern Minimal UI, tác giả cadecomposer, giấy phép CC BY-SA 4.0
 
-## Có từ 6.9.2
+## Có từ bản trước
 
 - Trang Cài đặt kiểu Windows 11
 
-## Có từ 6.9.2
+## Có từ bản trước
 
 - Trang Cài đặt kiểu Windows (Meta+I)
 - Lối tắt ứng dụng văn phòng, đọc PDF, Unikey trên màn hình nền
 
-## Có từ 6.9.2
+## Có từ bản trước
 
 - CI kiểm tra giao diện: cú pháp QML (`qmllint`), bộ con trỏ, layout thanh tác vụ; boot test QEMU xác nhận ảnh nền mưa nạp được và đang rơi
 - Tên hiệu ứng KWin được đối chiếu với KWin đang cài lúc build thay vì đặt theo trí nhớ
-- Máy yếu (vẽ bằng CPU) tự hạ mưa xuống mức Nhẹ; mưa tự dừng khi cửa sổ phóng to che màn hình; nút "Bật/tắt mưa" trong Trung tâm Rain
+- Máy yếu (vẽ bằng CPU) tự chọn mức hiệu năng Nhẹ
 - Con trỏ có thêm `copy`, `zoom-in`, `zoom-out` và cỡ 128 cho màn 4K; màn hình đăng nhập dùng cùng ảnh nền
 
 ## Có từ 6.4 (bản đầu có mưa rơi)
@@ -74,7 +90,7 @@ Bản Linux tùy biến dựa trên Debian 13 (trixie) + KDE Plasma 6, build b�
 ## Có từ 6.0 (giao diện)
 
 - Trung tâm Rain mới: tìm kiếm, thẻ kính, nút đổi nhanh Windows 11 / macOS và Tối / Sáng / Tự động
-- Màn hình đăng nhập kính mờ có mưa rơi nhẹ, màn hình khởi động và menu GRUB làm lại
+- Màn hình đăng nhập kính mờ, màn hình khởi động và menu GRUB làm lại
 - Lịch âm trên panel đẹp hơn, hai ảnh nền mới (Cực quang mưa, Hoàng hôn mưa), terminal tông mới
 - Kiểu Windows 11 sát hơn: thanh tác vụ dính đáy, widget thời tiết, Cài đặt nhanh (Meta+A), Alt+Tab dạng lưới, Meta+Tab, Meta+R, Dolphin dạng File Explorer
 
@@ -106,7 +122,7 @@ Bản Linux tùy biến dựa trên Debian 13 (trixie) + KDE Plasma 6, build b�
 
 1. Đẩy toàn bộ thư mục này lên repo GitHub, giữ nguyên cấu trúc.
 2. Vào tab Actions -> Build Rain OS -> Run workflow.
-3. Chờ khoảng 40-90 phút, tải `rainos-6.9.2-iso-full` (hoặc `-lite`) ở mục Artifacts. Chọn `edition = both` để build cả hai.
+3. Chờ khoảng 40-90 phút, tải `rainos-8.0.0-iso-full` (hoặc `-lite`) ở mục Artifacts. Chọn `edition = both` để build cả hai.
 
 ## Tài khoản và mật khẩu
 

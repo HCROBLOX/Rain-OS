@@ -7,7 +7,7 @@ CHOICE=$(zenity --list --title="Rain OS - Ảnh nền" \
   --column=File --column="Ảnh nền" --hide-column=1 --print-column=1 \
   --width=400 --height=420 \
   --ok-label="Đặt làm nền" --cancel-label="Đóng" \
-  "rain:$DIR/rain-os.png"      "Rain OS có mưa rơi (mặc định)" \
+  "rain:$DIR/rain-os.png"      "Rain OS (mặc định)" \
   "$DIR/rain-os.png"           "Rain OS (ảnh tĩnh)" \
   "$DIR/rain-bloom-dark.png"   "Bloom đêm" \
   "$DIR/rain-bloom-light.png"  "Bloom sáng" \

@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Chuyển từ Windows
+Exec=/usr/local/bin/rainos-hub guide
+Icon=help-contents
+Terminal=false
+Categories=Utility;

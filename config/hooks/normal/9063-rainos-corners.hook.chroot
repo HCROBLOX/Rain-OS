@@ -1,0 +1,31 @@
+#!/bin/sh
+# Bo góc cửa sổ 12px: biên dịch hiệu ứng KDE-Rounded-Corners (v0.10.0, ghim commit) rồi gỡ gói dùng để build.
+# Lỗi mạng hoặc lỗi build thì cửa sổ giữ góc mặc định, không làm hỏng ISO.
+export DEBIAN_FRONTEND=noninteractive
+SHA=08dee25ac0410d977a45dd1e74a7de1823c1f098
+T=/tmp/corners; rm -rf "$T"; mkdir -p "$T"
+dpkg-query -W -f='${Package}\n' | sort > /tmp/pk.before
+if apt-get install -y --no-install-recommends git cmake g++ make extra-cmake-modules kwin-dev \
+     qt6-base-private-dev qt6-base-dev-tools libkf6kcmutils-dev libdrm-dev &&
+   git init -q "$T" &&
+   git -C "$T" fetch -q --depth 1 https://github.com/matinlotfali/KDE-Rounded-Corners.git "$SHA" &&
+   git -C "$T" checkout -q FETCH_HEAD &&
+   cmake -S "$T" -B "$T/build" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr &&
+   cmake --build "$T/build" -j"$(nproc)" && cmake --install "$T/build"; then
+  w() { kwriteconfig6 --file /etc/xdg/kwinrc --group "$1" --key "$2" "$3"; }
+  w Plugins kwin4_effect_shapecornersEnabled true
+  w Round-Corners Size 12
+  w Round-Corners InactiveCornerRadius 12
+  # tắt viền đen mặc định của hiệu ứng
+  for k in OutlineThickness InactiveOutlineThickness SecondOutlineThickness InactiveSecondOutlineThickness; do
+    w Round-Corners "$k" 0
+  done
+else
+  echo "Rain OS: CANH BAO khong build duoc hieu ung bo goc"
+fi
+# Gỡ đúng những gói vừa thêm; giữ git và thư viện mà plugin đang dùng
+dpkg-query -W -f='${Package}\n' | sort > /tmp/pk.after
+DEV="$(comm -13 /tmp/pk.before /tmp/pk.after | grep -E '(-dev|-dev-tools|^cmake|^cmake-data|^g\+\+.*|^extra-cmake-modules|^make)$')"
+[ -n "$DEV" ] && apt-get purge -y $DEV
+rm -rf "$T" /tmp/pk.before /tmp/pk.after
+exit 0

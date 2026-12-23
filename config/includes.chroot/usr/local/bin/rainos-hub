@@ -1,0 +1,220 @@
+#!/usr/bin/python3
+"""Công cụ kiểu Windows của Rain OS: rainos-hub cleanup|updates|phone|focus|guide"""
+import glob, gzip, os, shutil, subprocess, sys
+import gi
+gi.require_version("Gtk", "3.0")
+gi.require_version("Gdk", "3.0")
+from gi.repository import Gdk, Gio, GLib, Gtk
+
+sys.path.insert(0, os.environ.get("RAINOS_SHARE", "/usr/share/rainos"))
+import rainos_ui  # noqa: E402
+
+BIN = "/usr/local/bin/"
+HOME = os.path.expanduser("~")
+GUIDE = """PHÍM TẮT
+Meta: menu Start        Meta+E: Máy tính        Meta+I: Cài đặt
+Meta+A: Cài đặt nhanh   Meta+N: Điều khiển      Meta+W: Widgets
+Meta+Z: Snap            Meta+X: menu nhanh      Meta+Shift+S: chụp vùng
+Ctrl+Shift+Esc: trình quản lý tác vụ
+
+PHẦN MỀM THAY THẾ
+Word, Excel, PowerPoint: LibreOffice
+Notepad: Kate           Paint: KolourPaint      Ảnh: Gwenview
+Microsoft Store: Discover
+
+FILE .EXE
+Bản đầy đủ có Wine: nhấp đúp file .exe. Không phải ứng dụng nào cũng chạy được."""
+
+
+def label(text):
+    return Gtk.Label(label=text, xalign=0, wrap=True, selectable=False)
+
+
+def button(box, text, action):
+    b = Gtk.Button(label=text)
+    b.connect("clicked", lambda _w: action())
+    box.pack_start(b, False, False, 0)
+    return b
+
+
+def launch(*cmd):
+    try:
+        subprocess.Popen(cmd, start_new_session=True)
+    except OSError as e:
+        ask(None, "Không chạy được %s: %s" % (cmd[0], e.strerror), Gtk.ButtonsType.OK)
+
+
+def ask(parent, text, buttons=Gtk.ButtonsType.YES_NO):
+    d = Gtk.MessageDialog(transient_for=parent, modal=True, buttons=buttons, text=text)
+    result = d.run() == Gtk.ResponseType.YES
+    d.destroy()
+    return result
+
+
+def window(title, w=460, h=420):
+    win = Gtk.Window(title=title)
+    rainos_ui.fit(win, w, h)
+    win.connect("destroy", Gtk.main_quit)
+    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, border_width=14)
+    win.add(box)
+    return win, box
+
+
+def text_area(box, text):
+    view = Gtk.TextView(editable=False, monospace=True, wrap_mode=Gtk.WrapMode.WORD_CHAR)
+    view.get_buffer().set_text(text)
+    scroll = Gtk.ScrolledWindow()
+    scroll.add(view)
+    box.pack_start(scroll, True, True, 0)
+    return view.get_buffer()
+
+
+# ---- dọn dẹp ổ đĩa
+def size(path):
+    total = 0
+    for root, _dirs, files in os.walk(path):
+        for f in files:
+            try:
+                total += os.lstat(os.path.join(root, f)).st_size
+            except OSError:
+                pass
+    return total
+
+
+def empty(path):
+    if os.path.islink(path):  # không xóa xuyên qua liên kết
+        return
+    for name in os.listdir(path) if os.path.isdir(path) else []:
+        p = os.path.join(path, name)
+        try:
+            if os.path.isdir(p) and not os.path.islink(p):
+                shutil.rmtree(p, ignore_errors=True)
+            else:
+                os.remove(p)
+        except OSError:
+            pass
+
+
+def cleanup():
+    win, box = window("Dọn dẹp ổ đĩa")
+    items = [("Thùng rác", [HOME + "/.local/share/Trash/files", HOME + "/.local/share/Trash/info"]),
+             ("Ảnh thu nhỏ", [HOME + "/.cache/thumbnails"]),
+             ("Gói cài đặt đã tải (cần mật khẩu)", ["/var/cache/apt/archives"])]
+    checks = []
+    for name, paths in items:
+        c = Gtk.CheckButton(label="%s: %.1f MB" % (name, sum(map(size, paths)) / 1048576))
+        box.pack_start(c, False, False, 0)
+        checks.append((c, paths))
+
+    def run():
+        chosen = [p for c, p in checks if c.get_active()]
+        if not chosen or not ask(win, "Xóa hẳn các mục đã chọn? Không khôi phục lại được."):
+            return
+        for paths in chosen:
+            if paths[0].startswith("/var/"):
+                launch("pkexec", "apt-get", "clean")
+            else:
+                for p in paths:
+                    empty(p)
+        note = " Nhập mật khẩu khi được hỏi để xóa gói đã tải." if any(p[0].startswith("/var/") for p in chosen) else ""
+        ask(win, "Đã dọn các mục của bạn." + note, Gtk.ButtonsType.OK)
+        win.destroy()
+    button(box, "Dọn các mục đã chọn", run)
+    return win
+
+
+# ---- cập nhật
+def history():
+    out = []
+    for path in ["/var/log/apt/history.log.1.gz", "/var/log/apt/history.log"]:
+        try:
+            with (gzip.open if path.endswith("gz") else open)(path, "rt", errors="replace") as f:
+                out += [l.strip()[:160] for l in f if l.startswith(("Start-Date", "Commandline", "Upgrade:", "Install:"))]
+        except OSError:
+            pass
+    return "\n".join(out[-60:]) or "Chưa có lịch sử cập nhật."
+
+
+def updates():
+    win, box = window("Cập nhật", 560, 460)
+    status = label("Đang đọc danh sách gói…")
+    box.pack_start(status, False, False, 0)
+    text_area(box, history())
+
+    def done(proc, result):
+        ok, out, _err = proc.communicate_utf8_finish(result)
+        n = sum(1 for l in out.splitlines() if "/" in l)
+        status.set_text("%d gói có bản mới (theo lần kiểm tra gần nhất)" % n if ok else "Không đọc được danh sách gói.")
+    Gio.Subprocess.new(["apt", "list", "--upgradable"],
+                       Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_SILENCE
+                       ).communicate_utf8_async(None, None, done)
+    button(box, "Tạo điểm khôi phục", lambda: launch(BIN + "rainos-snapshot"))
+    button(box, "Kiểm tra và cập nhật", lambda: launch(BIN + "rainos-update"))
+    return win
+
+
+def phone():
+    win, box = window("Liên kết điện thoại", 420, 260)
+    box.pack_start(label("1. Cài ứng dụng KDE Connect trên điện thoại.\n"
+                         "2. Cho điện thoại và máy tính dùng chung một mạng Wi-Fi.\n"
+                         "3. Bấm nút dưới, chọn điện thoại rồi ghép đôi.\n"
+                         "4. Chấp nhận yêu cầu trên điện thoại."), False, False, 0)
+    button(box, "Mở ghép đôi", lambda: launch("kcmshell6", "kcm_kdeconnect"))
+    return win
+
+
+# ---- phiên tập trung
+def focus():
+    win, box = window("Phiên tập trung", 320, 200)
+    status = label("Chặn thông báo trong lúc bạn làm việc.\nĐóng cửa sổ này là kết thúc phiên.")
+    box.pack_start(status, False, False, 0)
+    spin = Gtk.SpinButton.new_with_range(5, 180, 5)
+    spin.set_value(25)
+    box.pack_start(spin, False, False, 0)
+    state = {"proc": None, "timer": 0, "end": 0}
+
+    def stop(*_):
+        if state["proc"]:
+            state["proc"].terminate()
+            state["proc"] = None
+        if state["timer"]:
+            GLib.source_remove(state["timer"])
+            state["timer"] = 0
+        start.set_sensitive(True)
+
+    def tick():
+        left = int(state["end"] - GLib.get_monotonic_time() / 1e6)
+        if left > 0:
+            status.set_text("Còn %d:%02d" % divmod(left, 60))
+            return True
+        state["timer"] = 0
+        stop()
+        status.set_text("Hết giờ. Nghỉ một chút nhé.")
+        launch("notify-send", "Rain OS", "Hết phiên tập trung.")
+        return False
+
+    def begin():
+        state["proc"] = subprocess.Popen([sys.executable, BIN + "rainos-perf", "dnd-hold"])
+        state["end"] = GLib.get_monotonic_time() / 1e6 + spin.get_value_as_int() * 60
+        state["timer"] = GLib.timeout_add_seconds(1, tick)
+        start.set_sensitive(False)
+    start = button(box, "Bắt đầu", begin)
+    win.connect("delete-event", stop)
+    return win
+
+
+def guide():
+    win, box = window("Chuyển từ Windows", 620, 440)
+    text_area(box, GUIDE)
+    return win
+
+
+PAGES = {"cleanup": cleanup, "updates": updates, "phone": phone, "focus": focus, "guide": guide}
+
+if __name__ == "__main__":
+    page = PAGES.get(sys.argv[1] if len(sys.argv) > 1 else "guide")
+    if not page:
+        sys.exit(__doc__)
+    rainos_ui.load()
+    page().show_all()
+    Gtk.main()

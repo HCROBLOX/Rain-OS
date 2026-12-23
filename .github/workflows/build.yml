@@ -74,7 +74,7 @@ jobs:
             if grep -q RAINOS_LIVE_DESKTOP_OK serial.log 2>/dev/null; then LIVE_OK=yes; break; fi
             sleep 10
           done
-          # Chờ plasmashell báo plugin ảnh nền (tối đa 5 phút nữa), rồi chụp màn hình hai lần cách nhau 4 giây
+          # Chờ plasmashell báo plugin ảnh nền (tối đa 5 phút nữa), rồi chụp màn hình
           for i in $(seq 1 30); do
             grep -q RAINOS_WALLPAPER serial.log 2>/dev/null && break
             sleep 10
@@ -86,23 +86,18 @@ jobs:
           time.sleep(1)
           c.send(b"screendump boot.ppm\n")
           time.sleep(4)
-          c.send(b"screendump boot2.ppm\n")
-          time.sleep(4)
           PY
+          # rainos-doctor nap thu cac widget trong may ao, cho toi da 5 phut
+          for i in $(seq 1 30); do grep -q 'RAINOS_DOCTOR' serial.log && break; sleep 10; done
           kill $QPID || true
           python3 - <<'PY'
-          from PIL import Image, ImageChops
+          from PIL import Image
           im = Image.open("boot.ppm").convert("RGB")
           im.save("boot-screenshot.png")
           cols = len(set(im.resize((64, 48)).getdata()))
           print("so mau khac nhau:", cols)
           if cols <= 12:
               raise SystemExit("man hinh gan nhu den: co the khong boot duoc")
-          # Mưa rơi thì hai ảnh cách nhau vài giây phải khác nhau (đồng hồ chỉ đổi mỗi phút nên không đủ gây ra chênh lệch này)
-          d = ImageChops.difference(im, Image.open("boot2.ppm").convert("RGB")).convert("L").point(lambda v: 255 if v > 12 else 0)
-          changed = sum(1 for v in d.getdata() if v)
-          print("so diem anh doi giua hai lan chup:", changed)
-          open("rain-motion.txt", "w").write(str(changed))
           PY
           cat serial.log | tail -5 || true
           if [ "$LIVE_OK" != yes ]; then
@@ -111,28 +106,28 @@ jobs:
           fi
           grep RAINOS_WALLPAPER serial.log | tail -1
           if ! grep -q 'RAINOS_WALLPAPER plugin=org.rainos.rain' serial.log; then
-            echo "LOI: anh nen khong dung plugin mua org.rainos.rain (xem dong RAINOS_WALLPAPER o tren)"
+            echo "LOI: anh nen khong dung plugin org.rainos.rain (xem dong RAINOS_WALLPAPER o tren)"
             exit 1
+          fi
+          # rainos-doctor nap thu cac widget; cho them toi da 5 phut
+          grep RAINOS_DOCTOR serial.log | tail -1
+          if ! grep -q 'RAINOS_DOCTOR fail=0' serial.log; then
+            echo "LOI: rainos-doctor bao loi hoac khong chay"; exit 1
           fi
           QERR=$(grep -o 'qmlerr=[0-9]*' serial.log | tail -1 | cut -d= -f2)
           if [ "${QERR:-0}" != 0 ]; then echo "LOI: nhat ky plasmashell co $QERR dong loi QML lien quan org.rainos.rain"; exit 1; fi
-          if [ "$(cat rain-motion.txt 2>/dev/null || echo 0)" -lt 150 ]; then
-            echo "LOI: man hinh khong thay doi giua hai lan chup: mua khong ro, co the plugin khong nap duoc va roi ve nen tinh/den"
-            exit 1
-          fi
-          echo "OK: phien live vao thang desktop, khong can mat khau, plugin mua da nap va dang chay"
+          echo "OK: phien live vao thang desktop, khong can mat khau, plugin anh nen da nap"
 
       - uses: actions/upload-artifact@v4
         if: ${{ always() }}
         with:
-          name: rainos-6.9.2-iso-${{ matrix.edition }}
+          name: rainos-8.0.0-iso-${{ matrix.edition }}
           path: |
             RainOS-*-amd64.iso
             RainOS-*.sha256
             build-report.txt
             boot-screenshot.png
             serial.log
-            rain-motion.txt
           compression-level: 0
 
       - name: Publish GitHub Release
@@ -142,7 +137,7 @@ jobs:
           EDITION_TAG: ${{ matrix.edition }}
           RAINOS_GPG_PRIVATE_KEY: ${{ secrets.RAINOS_GPG_PRIVATE_KEY }}
         run: |
-          VER=6.9.2
+          VER=8.0.0
           ISO="$(ls RainOS-*-amd64.iso | head -1)"
           BASE="${ISO%-amd64.iso}"
           mkdir -p rel

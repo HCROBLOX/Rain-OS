@@ -5,6 +5,6 @@ Name[vi]=Driver Rain OS
 Comment=Install graphics drivers
 Comment[vi]=Cài driver card đồ họa
 Exec=/usr/local/bin/rainos-drivers
-Icon=preferences-system
+Icon=rainos-settings
 Terminal=false
 Categories=System;Settings;

@@ -1,0 +1,39 @@
+#!/usr/bin/python3
+"""Dữ liệu cho menu Start: rainos-apps list | rainos-apps launch <id.desktop>"""
+import json, os, sys
+from gi.repository import Gio
+
+PINNED = ["firefox-esr", "org.kde.dolphin", "org.kde.konsole", "rainos-center",
+          "org.kde.discover", "systemsettings", "thunderbird", "libreoffice-writer",
+          "vlc", "org.kde.kate", "org.kde.gwenview", "org.kde.spectacle"]
+
+
+def apps():
+    out = []
+    for a in Gio.AppInfo.get_all():
+        if not a.should_show():
+            continue
+        i = a.get_id() or ""
+        icon = a.get_icon()
+        key = i[:-8] if i.endswith(".desktop") else i
+        out.append({"id": i, "name": a.get_display_name(),
+                    "icon": icon.to_string() if icon else "application-x-executable",
+                    "pin": PINNED.index(key) if key in PINNED else -1})
+    return sorted(out, key=lambda x: x["name"].casefold())
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["list"]:
+        print(json.dumps(apps(), ensure_ascii=False))
+    elif len(sys.argv) == 3 and sys.argv[1] == "launch":
+        try:
+            info = Gio.DesktopAppInfo.new(sys.argv[2])
+        except TypeError:  # không có file .desktop này
+            sys.exit("rainos-apps: khong tim thay " + sys.argv[2])
+        # Ứng dụng con không được giữ ống ra của Plasma, nếu không menu không mở lại được nó cho đến khi nó tắt
+        null = os.open(os.devnull, os.O_RDWR)
+        for fd in (0, 1, 2):
+            os.dup2(null, fd)
+        sys.exit(0 if info.launch([], None) else 1)
+    else:
+        sys.exit(__doc__)

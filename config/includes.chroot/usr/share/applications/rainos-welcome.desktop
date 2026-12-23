@@ -5,6 +5,6 @@ Name[vi]=Chào mừng đến Rain OS
 Comment=Get started with Rain OS
 Comment[vi]=Bắt đầu với Rain OS
 Exec=/usr/local/bin/rainos-welcome --force
-Icon=/usr/share/rainos/icon-128.png
+Icon=rainos-center
 Terminal=false
 Categories=System;

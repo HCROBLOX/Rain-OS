@@ -1,0 +1,31 @@
+#!/usr/bin/python3
+# Thay chỉ báo tác vụ của giao diện Fluent bằng chấm sáng dưới biểu tượng
+import glob, os
+
+# trạng thái: (màu, độ đậm, bán kính chấm)
+STATES = {"normal": ("#8aa3c8", 1, 2), "minimized": ("#8aa3c8", .6, 2), "focus": ("#4db8ff", 1, 3),
+          "hover": ("#7cccff", 1, 3), "attention": ("#ffd166", 1, 3)}
+W = {"left": 8, "center": 16, "right": 8}
+H = {"top": 8, "": 16, "bottom": 8}
+parts, y = [], 0
+for name, (color, alpha, r) in STATES.items():
+    top = y
+    for row, h in H.items():
+        x = 0
+        for col, w in W.items():
+            eid = "center" if (row, col) == ("", "center") else (row + col if row and col != "center" else row or col)
+            rect = '<rect x="%d" y="%d" width="%d" height="%d" fill="#050a14" opacity="0"/>' % (x, top, w, h)
+            dot = '<circle cx="%d" cy="%d" r="%d" fill="%s" opacity="%s"/>' % (x + 8, top + h - r - 1, r, color, alpha) \
+                if eid == "bottom" else ""
+            parts.append('<g id="%s-%s">%s%s</g>' % (name, eid, rect, dot))
+            x += w
+        top += h
+    y = top + 4
+svg = '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="%d">%s</svg>' % (y, "".join(parts))
+for theme in glob.glob("/usr/share/plasma/desktoptheme/Fluent*"):
+    d = os.path.join(theme, "widgets")
+    os.makedirs(d, exist_ok=True)
+    if os.path.exists(os.path.join(d, "tasks.svgz")):
+        os.remove(os.path.join(d, "tasks.svgz"))
+    with open(os.path.join(d, "tasks.svg"), "w") as f:
+        f.write(svg)

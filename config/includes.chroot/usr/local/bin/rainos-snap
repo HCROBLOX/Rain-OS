@@ -9,6 +9,9 @@ import subprocess
 import sys
 import time
 
+sys.path.insert(0, os.environ.get("RAINOS_SHARE", "/usr/share/rainos"))
+import rainos_ui  # noqa: E402
+
 try:
     import gi
 
@@ -38,12 +41,6 @@ QUICK = {
     (0, .5, .5, .5): "Window Quick Tile Bottom Left", (.5, .5, .5, .5): "Window Quick Tile Bottom Right",
     (0, 0, 1, 1): "Window Maximize",
 }
-
-CSS = b"""
-window { background-color: #0b1426; border: 1px solid rgba(120,160,230,0.28); border-radius: 16px; }
-.s-title { color: #ffffff; font-size: 13px; font-weight: bold; }
-.s-sub { color: #8aa3c8; font-size: 11px; }
-"""
 
 KWIN_JS = """
 var w = workspace.activeWindow;
@@ -120,9 +117,13 @@ class Preview(Gtk.DrawingArea):
                 for zx, zy, zw, zh in self.zones]
 
     def draw(self, _w, cr):
+        style = self.get_style_context()
+        accent = style.lookup_color("accent")[1]
+        base = style.lookup_color("fg")[1]
         for i, (x, y, w, h) in enumerate(self.rects()):
             on = i == self.hover
-            cr.set_source_rgba(0.12, 0.56, 1.0, 0.85) if on else cr.set_source_rgba(1, 1, 1, 0.10)
+            c = accent if on else base
+            cr.set_source_rgba(c.red, c.green, c.blue, 0.85 if on else 0.10)
             r = 6
             cr.new_sub_path()
             cr.arc(x + w - r, y + r, r, -1.5708, 0)
@@ -131,7 +132,7 @@ class Preview(Gtk.DrawingArea):
             cr.arc(x + r, y + r, r, 3.1416, 4.7124)
             cr.close_path()
             cr.fill_preserve()
-            cr.set_source_rgba(0.3, 0.72, 1.0, 0.7 if on else 0.30)
+            cr.set_source_rgba(accent.red, accent.green, accent.blue, 0.8 if on else 0.40)
             cr.set_line_width(1.2)
             cr.stroke()
         return False
@@ -162,6 +163,7 @@ class Snap(Gtk.Window):
     def __init__(self):
         super().__init__(title="Rain OS")
         self.chosen = None
+        self.get_style_context().add_class("popup")
         self.set_decorated(False)
         self.set_resizable(False)
         self.set_skip_taskbar_hint(True)
@@ -169,10 +171,7 @@ class Snap(Gtk.Window):
         self.set_type_hint(Gdk.WindowTypeHint.UTILITY)
         self.connect("key-press-event", self.on_key)
         self.connect("focus-out-event", lambda *_a: Gtk.main_quit())
-        provider = Gtk.CssProvider()
-        provider.load_from_data(CSS)
-        Gtk.StyleContext.add_provider_for_screen(
-            Gdk.Screen.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        rainos_ui.load()
 
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
         box.set_border_width(16)

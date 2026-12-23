@@ -1,5 +1,68 @@
 # Lịch sử phiên bản
 
+## 8.0.0
+
+"Kính Mưa".
+
+- Menu Start riêng (org.rainos.start): tìm ứng dụng, ô ghim, nút nguồn; lỗi nạp thì dùng menu KDE
+- Trung tâm điều khiển (Meta+N): Wi-Fi, âm lượng, thông báo, lịch
+- Thanh tác vụ kiểu đảo, chấm sáng dưới ứng dụng đang mở; thời tiết và lịch âm chuyển vào Widgets
+- Bo góc cửa sổ 12px (KDE-Rounded-Corners v0.10.0, biên dịch lúc build), nút ứng dụng KDE 8px, bảng nổi 16px; mức Nhẹ tắt bo góc cửa sổ
+- Đăng nhập và khóa màn hình dùng chung nền không logo
+- Máy ảo tự chọn mức Nhẹ
+- Thêm `rainos-measure` để đo RAM và CPU lúc rảnh
+- Bố cục mới chỉ áp cho người dùng mới
+- Sửa: app mở từ menu Start không mở lại được khi còn đang chạy; thanh âm lượng và công tắc Wi-Fi không cập nhật; loa tắt tiếng vẫn hiện đang bật; mất nút Wi-Fi nếu trung tâm điều khiển không nạp được
+- Thêm `rainos-safe` (đường lui về thanh tác vụ KDE, bật/tắt bo góc)
+- Build dừng nếu không biên dịch được hiệu ứng bo góc; ghi thêm `build-packages.txt`; lưu bản gốc của theme bị sửa
+- `rainos-doctor`: nạp thử widget, kiểm tra bo góc, gói nhật ký vào một file; CI chạy trong QEMU và báo lỗi
+- Tự lùi khi Plasma sập nhiều lần hoặc hiệu ứng bo góc không nạp được
+- Kho cập nhật có kênh thử và kênh ổn định (file `STABLE`, `rainos-repo kenh on-dinh|thu`)
+- Đã build ISO và chạy trên máy ảo (trước các bản sửa trên), chưa chạy trên máy thật
+
+## 7.3.0
+
+Đồng bộ và gọn giao diện.
+
+- Mọi cửa sổ Rain OS dùng chung `ui.css`; có chế độ sáng, đổi theo bảng màu KDE
+- Bộ biểu tượng riêng cùng một kiểu cho công cụ Rain OS
+- Dời chữ HCROBLOX trên ảnh nền sang góc phải trên
+- Cửa sổ tự thu cho vừa màn hình; màn hình hẹp dùng thanh tác vụ ít mục hơn (khi tạo bố cục)
+- Chỉ còn một menu Start (menu KDE); bỏ menu kiểu Windows 11 thử nghiệm và menu Start (Rain)
+- Mức hiệu năng chỉnh ở Trung tâm Rain; bỏ các nút "Hiệu ứng" trùng lặp
+- Thiết lập lần đầu gộp thành một cửa sổ từng bước
+- Giọt nước ở nút Start, màn khởi động, đăng nhập
+- Viền sáng kiểu kính, ô biểu tượng đồng kiểu, thư mục và thùng rác mới, phông Inter
+- Ảnh nền sáng và chiều tối theo giờ (chế độ Tự động), âm thanh giọt nước
+- Chưa kiểm tra trên Plasma thật
+
+## 7.2.0
+
+Bản sửa lỗi và giao diện.
+
+- Đổi sáng tối hoặc kiểu giao diện không còn ghi đè mức hiệu năng Nhẹ/Vừa
+- Bỏ thanh lệnh Dolphin chưa kiểm chứng (thay cả file giao diện, có thể mất menu)
+- Cài đặt pet báo rõ khi pet đang ẩn; menu Start (Rain) tự đóng khi bấm ra ngoài
+- Cửa sổ Máy tính, Máy nặng vì đâu và các công cụ mới dùng chung một giao diện
+- Gói cập nhật có thêm plasmoid; thêm kiểm thử cho mức hiệu năng
+- Chưa kiểm tra trên Plasma thật
+
+## 7.1.0
+
+- Bảng thông báo và lịch (Meta+N), cạnh đồng hồ
+- Meta+E mở "Máy tính"; Dolphin có thanh lệnh (chỉ tài khoản mới)
+- Dọn dẹp ổ đĩa, trang Cập nhật, liên kết điện thoại (thêm gói kdeconnect), phiên tập trung, hướng dẫn chuyển từ Windows
+- Menu "Start (Rain)": ghim, đề xuất, nút nguồn (tùy chọn, không thay menu mặc định)
+- Chưa kiểm tra trên Plasma thật
+
+## 7.0.0
+
+- Bỏ hoàn toàn mưa: ảnh nền tĩnh, màn hình đăng nhập, Rain Pet, bỏ "Màn hình mưa" (game Rain Catch vẫn giữ)
+- Rain Pet vẽ nhanh hơn, chạy chậm lại khi đứng yên, ngồi yên khi dùng pin
+- Cài đặt nhanh chạy lệnh ở luồng nền
+- Mức hiệu năng Nhẹ/Vừa/Đẹp (`rainos-perf`), chế độ Chơi game (bật tay), trang "Máy đang nặng vì đâu"
+- Chưa kiểm tra trên Plasma thật
+
 ## 6.9.2
 
 - Rain Pet bật sẵn cho mọi người, có skin mặc định, cỡ nhỏ, đứng trên thanh tác vụ cùng bạn Giọt. Tắt trong hộp Cài đặt của pet

@@ -1,0 +1,22 @@
+#!/bin/bash
+# Đường lui khi widget hoặc hiệu ứng lỗi.
+#   rainos-safe on           thanh tác vụ gốc của KDE, tắt bo góc cửa sổ
+#   rainos-safe off          trở lại giao diện Rain
+#   rainos-safe goc on|off   bật/tắt riêng bo góc cửa sổ
+L="${RAINOS_LAYOUTS:-/usr/share/rainos/layouts}"
+corners() {
+  kwriteconfig6 --file kwinrc --group Plugins --key kwin4_effect_shapecornersEnabled "$1"
+  gdbus call --session --dest org.kde.KWin --object-path /KWin --method org.kde.KWin.reconfigure >/dev/null 2>&1
+}
+panel() {
+  gdbus call --session --dest org.kde.plasmashell --object-path /PlasmaShell \
+    --method org.kde.PlasmaShell.evaluateScript "$(cat "$L/$1.js")" >/dev/null 2>&1 ||
+    { echo "Khong doi duoc thanh tac vu. Hay chay trong phien Plasma." >&2; exit 1; }
+}
+case "$1 $2" in
+  "on ")     panel safe; corners false ;;
+  "off ")    panel win11; corners true ;;
+  "goc on")  corners true ;;
+  "goc off") corners false ;;
+  *) echo "Dung: rainos-safe on|off|goc on|goc off" >&2; exit 2 ;;
+esac

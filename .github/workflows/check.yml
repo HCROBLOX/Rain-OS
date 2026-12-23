@@ -28,6 +28,8 @@ jobs:
           python3 tools/check_cursors.py
       - name: Layout look-and-feel khop win11.js
         run: bash tools/sync_layouts.sh --check
+      - name: Kiem thu muc hieu nang
+        run: bash tests/test_perf.sh
       - name: Cau truc file (.desktop, JSON, script rainos-*)
         run: python3 tools/check_files.py
       - name: Bang mau (mau ngoai bang se bi chan)

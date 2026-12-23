@@ -7,7 +7,7 @@ import cairo
 CFG = os.path.expanduser("~/.config/rainos-pet.json")
 AUTO = os.path.expanduser("~/.config/autostart/rainos-pet.desktop")
 SKIN = "/usr/share/rainos/pet-skin.png"
-DEF = {"skin": SKIN, "auto": True, "size": 3, "effects": True, "rain": False, "walk": True, "react": True, "sound": True, "buddy": True, "name": "Rain Pet"}
+DEF = {"skin": SKIN, "auto": True, "size": 3, "effects": True, "walk": True, "react": True, "sound": True, "buddy": True, "name": "Rain Pet"}
 STATE = os.path.expanduser("~/.config/rainos-pet-state.json")
 
 def play(kind, cache={}):
@@ -62,18 +62,6 @@ def box(name, o, size, col, piv=(0,0,0)):
              ((1,0,0),[(1,0,0),(1,0,1),(1,1,1),(1,1,0)]), ((-1,0,0),[(0,0,0),(0,0,1),(0,1,1),(0,1,0)]),
              ((0,1,0),[(0,1,0),(1,1,0),(1,1,1),(0,1,1)]))
     return [(name, piv, [(x+a*X, y+b*Y, z+c*Z) for a,b,c in f], n, (*col,1)) for n,f in faces]
-
-def umbrella():
-    q = box("umb", (-6,9,6.4), (.8,17,.8), (.93,.9,.85))
-    q += box("umb", (-6,9,6.4), (2.4,.9,.8), (.55,.36,.24))
-    for i in range(-7,7):
-        for j in range(-7,7):
-            dx, dz = i+.5, j+.5; d = math.hypot(dx,dz)/7
-            if d > 1: continue
-            sector = int((math.atan2(dz,dx)+math.pi)/(math.pi/4)) % 2
-            col = (.36,.72,.98) if sector else (.96,.98,1)
-            q += box("umb", (-2+i*1.5, 24+round(4*(1-d*d)), 2+j*1.5), (1.5,1.2,1.5), col)
-    return q + box("umb", (-2.5,29,1.5), (1,1.8,1), (.55,.36,.24))
 
 ICONS = {
  "heart": (".XX.XX.","XwXXXXX","XXXXXXX",".XXXXX.","..XXX..","...X..."),
@@ -209,7 +197,7 @@ ITEMS2 = [
  ("jukebox","Bật máy hát","both","Nhạc lên!",[(-2,0,0,7,5,4,(.45,.25,.15)),(-.5,5,1,4,.5,2,(.1,.1,.12))]),
  ("beacon","Cầm đèn hiệu","up","Sáng rực luôn!",[(0,0,0,4,4,4,(.7,.95,1)),(1.2,4,1.2,1.6,5,1.6,(.5,1,.9))]),
  ("totem","Giơ vật tổ","up","Bất tử!",[(0,0,0,3,6,1.5,GOLD),(-1.5,2,0,6,1.5,1.2,GOLD),(.5,4,1.5,.7,.7,.3,(.2,.7,.4))]),
- ("trident","Múa đinh ba","swing","Gọi mưa nào!",[(0,0,0,1,1,11,(.25,.7,.65)),(-2,0,10,5,1,1,(.3,.8,.75)),(-2,0,11,1,1,3,(.3,.8,.75)),(2,0,11,1,1,3,(.3,.8,.75))]),
+ ("trident","Múa đinh ba","swing","Xem đây!",[(0,0,0,1,1,11,(.25,.7,.65)),(-2,0,10,5,1,1,(.3,.8,.75)),(-2,0,11,1,1,3,(.3,.8,.75)),(2,0,11,1,1,3,(.3,.8,.75))]),
  ("stew","Ăn súp nấm","eat","Ấm bụng ghê.",[(0,0,0,4,1.8,3,W0),(.4,1.8,.4,3.2,.5,2.2,(.75,.45,.3))]),
  ("potato","Ăn khoai nướng","eat","Phù phù, nóng!",[(0,0,0,3.5,2.4,2,(.9,.72,.35))]),
 ]
@@ -373,15 +361,22 @@ class Model:
             return [q[i]+piv[i] for i in range(3)]
         def view(p):
             return rot(rot(p, yaw,2,0), .22,1,2)
+        mats = {}
+        def matrix(name, piv):
+            o = view(turn([0,0,0], name, piv))
+            cols = [view(turn(e, name, piv)) for e in ((1,0,0),(0,1,0),(0,0,1))]
+            return tuple(c[r]-o[r] for r in range(3) for c in cols) + tuple(o)
         out = []
         for name, piv, pts, n, c in (self.quads if base is None else base) + list(extra):
-            nv = view(turn([n[i]+piv[i] for i in range(3)], name, piv))
-            o = view(turn(piv, name, piv))
-            nv = [nv[i]-o[i] for i in range(3)]
-            if nv[2] <= 0: continue
-            v = [view(turn(p, name, piv)) for p in pts]
-            light = min(1.05, .62+.3*nv[2]+.18*max(0,nv[1])-.08*nv[0])
-            out.append((sum(p[2] for p in v), v, c, light))
+            m = mats.get((name, piv))
+            if m is None: m = mats[name, piv] = matrix(name, piv)
+            a,b,cc,d,e,f,g,h,i,tx,ty,tz = m
+            nx,ny,nz = n
+            fz = g*nx+h*ny+i*nz
+            if fz <= 0: continue  # mặt khuất
+            v = [(a*x+b*y+cc*z+tx, d*x+e*y+f*z+ty, g*x+h*y+i*z+tz) for x,y,z in pts]
+            light = min(1.05, .62+.3*fz+.18*max(0,d*nx+e*ny+f*nz)-.08*(a*nx+b*ny+cc*nz))
+            out.append((v[0][2]+v[1][2]+v[2][2]+v[3][2], v, c, light))
         out.sort(key=lambda q: q[0])
         cr.save(); cr.translate(cx, fy-12*k); cr.rotate(roll)
         cr.translate(0, 12*k); cr.scale(2-squash, squash)
@@ -392,6 +387,27 @@ class Model:
             cr.close_path(); cr.set_source_rgba(r*l, g*l, b*l, a)
             cr.fill_preserve(); cr.set_line_width(.6); cr.stroke()
         cr.restore()
+
+def paused():
+    """Ẩn pet khi đang chơi game hoặc mức hiệu năng không phải Đẹp. Cài đặt pet giữ nguyên."""
+    conf = os.path.expanduser("~/.config/")
+    try:
+        with open(conf+"rainos-perf") as f:
+            if f.read().strip() in ("nhe", "vua"): return True
+    except OSError: pass
+    try:
+        with open(conf+"rainos-game") as f: pid = f.read().strip()
+        with open(f"/proc/{int(pid)}/cmdline", "rb") as f: return b"dnd-hold" in f.read()
+    except (OSError, ValueError): return False
+
+def on_battery():
+    import glob
+    for d in glob.glob("/sys/class/power_supply/BAT*"):
+        try:
+            with open(d+"/status") as f:
+                if f.read().strip() == "Discharging": return True
+        except OSError: pass
+    return False
 
 def low_battery():
     import glob
@@ -415,8 +431,7 @@ def settings():
     size.set_value(c["size"])
     for w in (Gtk.Label(label="Skin"), fc, Gtk.Label(label="Kích thước"), size): box.add(w)
     checks = {}
-    for key, text, on in (("effects","Hiệu ứng",c["effects"]), ("rain","Mưa và ô",c["rain"]),
-                          ("walk","Tự đi dạo",c["walk"]), ("react","Tự phản ứng",c["react"]), ("sound","Âm thanh",c["sound"]), ("buddy","Bạn đồng hành Giọt",c["buddy"]),
+    for key, text, on in (("effects","Hiệu ứng",c["effects"]), ("walk","Tự đi dạo",c["walk"]), ("react","Tự phản ứng",c["react"]), ("sound","Âm thanh",c["sound"]), ("buddy","Bạn đồng hành Giọt",c["buddy"]),
                           ("auto","Tự chạy khi đăng nhập",c["auto"])):
         checks[key] = Gtk.CheckButton(label=text); checks[key].set_active(on); box.add(checks[key])
     name = Gtk.Entry(); name.set_text(c["name"]); name.set_max_length(14)
@@ -430,8 +445,12 @@ def settings():
         m.run(); m.destroy(); res = d.run()
     if res == 1:
         c.update(skin=fc.get_filename() or "", size=int(size.get_value()), quit=False, name=name.get_text().strip() or "Rain Pet",
-                 **{k: checks[k].get_active() for k in ("effects","rain","walk","react","sound","buddy","auto")})
+                 **{k: checks[k].get_active() for k in ("effects","walk","react","sound","buddy","auto")})
         save(c)
+        if paused():
+            m = Gtk.MessageDialog(transient_for=d, modal=True, buttons=Gtk.ButtonsType.OK,
+                                  text="Đã lưu. Pet đang ẩn vì mức hiệu năng Nhẹ/Vừa hoặc chế độ Chơi game.")
+            m.run(); m.destroy()
         if os.path.exists(AUTO): os.remove(AUTO)  # bản cũ tự tạo, nay dùng /etc/xdg/autostart
         subprocess.Popen([sys.executable, os.path.abspath(__file__)], start_new_session=True)
     elif res == 2:
@@ -473,6 +492,7 @@ def run():
             s.reload(); a = s.area()
             s.x, s.y = a.x+a.width*.6, a.y+a.height-s.H+2*s.k
             s.show_all(); s.move(int(s.x), int(s.y))
+            s.pos, s.dt, s.hidden, s.battery, s.poll = None, .033, False, False, 0
             GLib.timeout_add(33, s.tick)
 
         def reload(s):
@@ -639,7 +659,15 @@ def run():
                 s.vy = -2.4*s.k; s.act("fall", 99); s.burst("heart", 6)
 
         def tick(s):
-            s.t += .033; s.reload(); a = s.area(); k = s.k
+            now = time.monotonic()
+            if now >= s.poll:
+                s.poll = now+2; s.battery = on_battery(); hide = paused(); s.reload()
+                if hide != s.hidden:
+                    s.hidden = hide; s.hide() if hide else s.show()
+                    s.pos = None
+            if s.hidden:
+                s.care(); return s.schedule(2000)
+            s.t += s.dt; a = s.area(); k = s.k
             floor = a.y+a.height-s.H+2*k
             mx, my = s.pointer()
             s.sq += (1-s.sq)*.2
@@ -670,7 +698,8 @@ def run():
                     s.x += step*s.dir
                 if s.t > s.until or s.state in ("held", "fall"):
                     s.dir = random.choice((-1,1))
-                    s.act(random.choice(["idle","idle","sit","wave","dance",*EXTRA] + (["walk"]*4 if s.c["walk"] else [])),
+                    if s.battery: s.act("sit", 10)  # đang dùng pin: ngồi yên
+                    else: s.act(random.choice(["idle","idle","sit","wave","dance",*EXTRA] + (["walk"]*4 if s.c["walk"] else [])),
                           random.uniform(3,7))
             if s.x < a.x or s.x > a.x+a.width-s.W:
                 s.x = max(a.x, min(s.x, a.x+a.width-s.W)); s.dir *= -1; s.vx = -s.vx
@@ -680,17 +709,22 @@ def run():
             if random.random() < .0015 and s.state in ("idle","sit","walk"): s.say(random.choice(("Nhớ uống nước nhé!","Ngồi lâu rồi, vươn vai đi.","Nay làm gì thế?","Mình thích trời mưa.")))
             if s.state == "sleep" and random.random() < .03: s.burst("z", 1)
             if s.state == "dance" and random.random() < .12: s.burst("note", 1)
-            if s.c["rain"] and random.random() < .5:
-                s.parts.append(["rain", random.uniform(0, s.W), 0, 0, k*1.2, 1.0])
             for p in s.parts:
                 if p[0] in ("dirt","crumb","spark","pink","mint"): p[4] += .03*k
-                p[1] += p[3]; p[2] += p[4]; p[5] -= .03 if p[0] != "rain" else .025
+                p[1] += p[3]; p[2] += p[4]; p[5] -= .03
             s.parts = [p for p in s.parts if p[5] > 0]
-            s.move(int(s.x), int(s.y)); s.frame += 1
-            calm = s.state in ("idle","sit","sleep") and not s.parts and not s.drag
-            if s.frame % (4 if calm else 2) == 0: s.queue_draw()
+            pos = (int(s.x), int(s.y))
+            if pos != s.pos: s.pos = pos; s.move(*pos)
+            s.frame += 1
+            calm = s.state in ("idle","sit","sleep") and not s.parts and not s.drag and s.y >= floor
+            if s.frame % 2 == 0: s.queue_draw()
             s.care()
-            return True
+            return s.schedule(200 if calm and s.battery else 100 if calm else 33)
+
+        def schedule(s, ms):
+            s.dt = ms/1000
+            GLib.timeout_add(ms, s.tick)
+            return False
 
         def paint(s, _, cr):
             cr.set_operator(cairo.OPERATOR_SOURCE); cr.set_source_rgba(0,0,0,0); cr.paint()
@@ -699,7 +733,7 @@ def run():
             look = max(-.7, min(.7, (mx-s.x-s.W/2)/400))
             nod = max(-.3, min(.4, (my-s.y-s.H*.55)/600))
             draw_scene(cr, s.model, s.k, s.W, s.H, s.t, s.state, s.dir, look, nod,
-                       s.sq, max(-.5, min(.5, -s.vx/(6*s.k))), s.c["rain"], s.parts, s.until)
+                       s.sq, max(-.5, min(.5, -s.vx/(6*s.k))), s.parts, s.until)
             if s.c["buddy"]:
                 s.model.draw(cr, s.W/2, s.H-2*s.k, s.k, .3, {}, extra=buddy(s.t, s.state in ("dance","happy","love","party")), base=[])
             if 14*s.k < mx-s.x-s.ox < 30*s.k and 12*s.k < my-s.y-s.oy < 40*s.k:
@@ -710,7 +744,7 @@ def run():
             if s.t < s.text_until: bubble(cr, s.text, max(s.k, 5), s.W, s.c["name"])
     Pet(); Gtk.main()
 
-def draw_scene(cr, model, k, W, H, t, state, dirn=1, look=0, nod=0, sq=1, roll=0, rain=False, parts=(), until=0):
+def draw_scene(cr, model, k, W, H, t, state, dirn=1, look=0, nod=0, sq=1, roll=0, parts=(), until=0):
     cx, fy = W/2, H-2*k
     w = math.sin(t*9)
     yaw, bob = .3, math.sin(t*2.5)*.15*k
@@ -757,15 +791,12 @@ def draw_scene(cr, model, k, W, H, t, state, dirn=1, look=0, nod=0, sq=1, roll=0
     if state in MORE:
         r = MORE[state][6](t); p.update(r.get("p", {}))
         yaw, roll, bob = r.get("yaw", yaw), r.get("roll", 0), r.get("bob", 0)*k
-    hands_free = state not in EXTRA and state not in ("held", "fall", "spin", "sleep")
-    if rain and hands_free:
-        p["rarm"] = (-1.4,0,0)
     cr.save(); cr.translate(cx, fy); cr.scale(1, .28)
     cr.arc(0, 0, 8*k, 0, math.tau); cr.restore()
     cr.set_source_rgba(0,0,0,.22); cr.fill()
     mood = EXTRA[state][2] if state in EXTRA else {"sleep":"closed", "dance":"happy"}.get(state)
     if not mood and t % 4 < .15: mood = "closed"  # chớp mắt
-    umb = (umbrella() if rain and hands_free else []) + props(state) + [q for n, o, sz, col in (MORE[state][7] if state in MORE else []) for q in box(n, o, sz, col, (-4,13,0) if n == "rarm" else (0,0,0))] + face(mood, model.skin)
+    umb = props(state) + [q for n, o, sz, col in (MORE[state][7] if state in MORE else []) for q in box(n, o, sz, col, (-4,13,0) if n == "rarm" else (0,0,0))] + face(mood, model.skin)
     key = (state, mood, bool(umb), k, W, round(yaw,1), int(cx), int(bob), round(roll,1), round(sq,1),
            tuple(sorted((n, tuple(round(v,1) for v in a)) for n,a in p.items())))
     layer = model.cache.get(key)
@@ -777,10 +808,7 @@ def draw_scene(cr, model, k, W, H, t, state, dirn=1, look=0, nod=0, sq=1, roll=0
     cr.set_antialias(cairo.ANTIALIAS_DEFAULT)
     for kind, x, y, _, _, life in parts:
         a = min(1, life*1.5)
-        if kind == "rain":
-            cr.set_source_rgba(.5,.8,1,.6); cr.set_line_width(k*.25)
-            cr.move_to(x, y); cr.line_to(x, y+k*1.5); cr.stroke()
-        elif kind in ("dirt","crumb","spark","pink","mint"):
+        if kind in ("dirt","crumb","spark","pink","mint"):
             col = {"dirt":(.55,.37,.22), "crumb":(.95,.75,.45), "spark":(1,.85,.25), "pink":(1,.45,.7), "mint":(.4,.95,.75)}[kind]
             cr.set_source_rgba(*col, a); cr.rectangle(x, y, k*.8, k*.8); cr.fill()
         elif kind == "dust":
@@ -796,10 +824,10 @@ def preview(skin, out):
     W, H = 44*k, 40*k
     s = cairo.ImageSurface(cairo.FORMAT_ARGB32, W*4, H); cr = cairo.Context(s)
     cr.set_source_rgb(.09,.12,.2); cr.paint()
-    for i, (state, t, rain) in enumerate((("diamond",.13,False), ("tnt",0,False), ("axe",.3,False), ("lantern",.5,False))):
+    for i, (state, t) in enumerate((("diamond",.13), ("tnt",0), ("axe",.3), ("lantern",.5))):
         fx = [["heart",6*k,14*k,0,0,1],["star",22*k,18*k,0,0,1]] if i == 9 else []
         cr.save(); cr.translate(i*W, 0)
-        draw_scene(cr, m, k, W, H, t, state, rain=rain, parts=fx); bubble(cr, LINES[state], k, W); cr.restore()
+        draw_scene(cr, m, k, W, H, t, state, parts=fx); bubble(cr, LINES[state], k, W); cr.restore()
     s.write_to_png(out)
 
 if __name__ == "__main__":

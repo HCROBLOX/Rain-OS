@@ -1,4 +1,8 @@
 # Đóng góp cho Rain OS
+## Đang đóng băng tính năng
+
+Cho đến khi 8.0 chạy ổn trên máy ảo và máy thật, chỉ nhận sửa lỗi, kiểm thử và tài liệu.
+
 
 ## Trước khi gửi thay đổi
 

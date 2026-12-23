@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Máy đang nặng vì đâu
+Name[en]=What is slowing my PC
+Exec=/usr/local/bin/rainos-usage
+Icon=rainos-usage
+Terminal=false
+Categories=System;

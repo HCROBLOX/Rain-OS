@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Liên kết điện thoại
+Exec=/usr/local/bin/rainos-hub phone
+Icon=smartphone
+Terminal=false
+Categories=Utility;

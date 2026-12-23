@@ -12,6 +12,9 @@ import subprocess
 import sys
 import threading
 
+sys.path.insert(0, os.environ.get("RAINOS_SHARE", "/usr/share/rainos"))
+import rainos_ui  # noqa: E402
+
 try:
     import gi
 
@@ -25,23 +28,6 @@ BIN = "/usr/local/bin/"
 NOTE_FILE = os.path.join(HOME, ".config", "rainos-notes.txt")
 PIDFILE = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "rainos-widgets.pid")
 WEEKDAYS = ["Thứ hai", "Thứ ba", "Thứ tư", "Thứ năm", "Thứ sáu", "Thứ bảy", "Chủ nhật"]
-
-CSS = b"""
-window { background-color: #0b1426; border: 1px solid rgba(120,160,230,0.28); border-radius: 16px; }
-.w-time { color: #ffffff; font-size: 34px; font-weight: bold; }
-.w-date { color: #8aa3c8; font-size: 13px; }
-.w-card { background-color: rgba(255,255,255,0.06); border: 1px solid rgba(120,160,230,0.16);
-          border-radius: 14px; padding: 14px; }
-.w-title { color: #4db8ff; font-size: 11px; font-weight: bold; }
-.w-big { color: #ffffff; font-size: 30px; font-weight: bold; }
-.w-text { color: #d6e6ff; font-size: 12px; }
-.w-sub { color: #8aa3c8; font-size: 11px; }
-progressbar trough { background-color: rgba(255,255,255,0.14); border-radius: 999px; min-height: 6px; }
-progressbar progress { background-color: #4db8ff; border-radius: 999px; min-height: 6px; }
-textview, textview text { background-color: transparent; color: #d6e6ff; font-size: 12px; }
-scrolledwindow { background-color: transparent; }
-"""
-
 
 def label(text, cls, xalign=0.0, wrap=False):
     lab = Gtk.Label(label=text, xalign=xalign)
@@ -100,6 +86,7 @@ def lunar_text():
 class Widgets(Gtk.Window):
     def __init__(self):
         super().__init__(title="Rain OS")
+        self.get_style_context().add_class("popup")
         self.set_decorated(False)
         self.set_resizable(False)
         self.set_skip_taskbar_hint(True)
@@ -110,10 +97,7 @@ class Widgets(Gtk.Window):
         self.save_id = None
         self.last_cpu = read_cpu()
 
-        provider = Gtk.CssProvider()
-        provider.load_from_data(CSS)
-        Gtk.StyleContext.add_provider_for_screen(
-            Gdk.Screen.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        rainos_ui.load()
 
         scroll = Gtk.ScrolledWindow()
         scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
@@ -284,7 +268,7 @@ class Widgets(Gtk.Window):
             self.resize(420, geo.height - 24)
             self.move(geo.x + 12, geo.y + 12)
         except Exception:
-            self.set_default_size(420, 720)
+            rainos_ui.fit(self, 420, 720)
 
 
 def toggle_running():
